@@ -10,7 +10,7 @@ x-logging: &logging
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     # Terse errors keep row values, which can be personal data, out of the log.
     command: [postgres, -c, log_error_verbosity=terse]
     security_opt: [no-new-privileges:true]
