@@ -15,7 +15,7 @@ export async function SiteHeader() {
   const shown = session ? links.map((link) => (link.href === "/#how" ? { href: "/my-events", label: "My events" } : link)) : links;
   return (
     // The height is fixed because the home page hero slides up behind it.
-    <header className="relative z-5 h-28 sm:h-20">
+    <header className="relative z-5 h-28 sm:h-20 print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 px-4 pt-3 sm:gap-x-4 sm:px-6 sm:pt-4">
         <Link href="/" className="inline-flex min-h-11 items-center sm:mr-auto">
           <Logo />

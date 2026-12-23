@@ -4,12 +4,11 @@ import { CertificatePicture } from "@/components/certificate-picture";
 import { getSession } from "@/lib/session";
 import Link from "next/link";
 
-// Set `ready` to true once a step really works on the site.
 const steps = [
-  { title: "Find an event", ready: true, text: "Teaching, tree planting, animal care, food drives and more. Choose by cause, city and date." },
-  { title: "Join it", ready: true, text: "Your place is held once you are confirmed. If the event is full, you can join the waiting list." },
-  { title: "Turn up and help", ready: false, text: "The NGO marks when you arrive and when you leave." },
-  { title: "Get your hours", ready: false, text: "Confirmed time goes on your record, with a certificate for each event." },
+  { title: "Find an event", text: "Teaching, tree planting, animal care, food drives and more. Choose by cause, city and date." },
+  { title: "Join it", text: "Your place is held once you are confirmed. If the event is full, you can join the waiting list." },
+  { title: "Turn up and help", text: "The NGO marks when you arrive and when you leave." },
+  { title: "Get your hours", text: "Confirmed time goes on your record, with a certificate for each event." },
 ];
 
 const checks = [
@@ -21,10 +20,10 @@ const checks = [
 
 // Each flower stands on the number below it, at the left edge.
 const milestones = [
-  { hours: 5, reward: "First badge", flower: "translate(-340 320) scale(.34)" },
+  { hours: 5, reward: "First Steps badge", flower: "translate(-340 320) scale(.34)" },
   { hours: 15, reward: "Milestone certificate", flower: "translate(-246 226) rotate(12) scale(.54)" },
-  { hours: 30, reward: "Second badge", flower: "translate(-143 123) rotate(24) scale(.76)" },
-  { hours: 50, reward: "Signed certificate", flower: "translate(-30 10) rotate(36)" },
+  { hours: 30, reward: "Deep Roots badge", flower: "translate(-143 123) rotate(24) scale(.76)" },
+  { hours: 50, reward: "Certificate with a place for the NGO’s signature", flower: "translate(-30 10) rotate(36)" },
 ];
 
 const promises = [
@@ -80,20 +79,18 @@ export default async function Home() {
           <div className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-16">
             <h2 className={heading}>From finding an event to a record of your hours</h2>
             <p className="max-w-md text-lg text-on-primary-muted">
-              You can find and join events today. Attendance and certificates are being built, and each step is marked
-              until it is ready.
+              Only the NGO can give hours, and only for the time you were there. Anyone you show a certificate to can check
+              it here.
             </p>
           </div>
           <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:mt-16 lg:grid-cols-4">
-            {steps.map((step) => (
-              <li key={step.title} className={`rounded-3xl p-7 ${step.ready ? "bg-accent text-ink" : "bg-primary-raised"}`}>
-                <span
-                  className={`inline-block rounded-full px-3 py-1 text-sm font-semibold text-on-primary ${step.ready ? "bg-primary" : "bg-primary-badge"}`}
-                >
-                  {step.ready ? "Open now" : "Coming soon"}
+            {steps.map((step, i) => (
+              <li key={step.title} className={`rounded-3xl p-7 ${i === 0 ? "bg-accent text-ink" : "bg-primary-raised"}`}>
+                <span aria-hidden="true" className="text-5xl leading-none font-bold tracking-tighter">
+                  {i + 1}
                 </span>
                 <h3 className="mt-8 text-2xl tracking-tight lg:mt-20">{step.title}</h3>
-                <p className={`mt-3 ${step.ready ? "" : "text-on-primary-muted"}`}>{step.text}</p>
+                <p className={`mt-3 ${i === 0 ? "" : "text-on-primary-muted"}`}>{step.text}</p>
               </li>
             ))}
           </ol>
@@ -124,8 +121,10 @@ export default async function Home() {
       <section id="rewards" className="bg-steel">
         <div className={`${wrap} ${band}`}>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 className={heading}>What your hours will earn</h2>
-            <span className="rounded-full bg-primary px-4 py-1.5 font-semibold text-on-primary">Coming soon</span>
+            <h2 className={heading}>What your hours earn</h2>
+            <Link href="/certificates" className="inline-flex min-h-11 items-center text-lg font-medium underline underline-offset-4">
+              Check a certificate
+            </Link>
           </div>
           <ol className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
             {milestones.map((milestone) => (

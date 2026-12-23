@@ -7,11 +7,13 @@ import { EventDetails } from "@/components/event-details";
 import { Facts } from "@/components/facts";
 import { LeaveButton } from "@/components/leave-button";
 import { Standing } from "@/components/standing";
-import { dateBlock, formatTimes, placesLeft } from "@/lib/event";
+import { dateBlock, formatMoment, formatTimes, placesLeft } from "@/lib/event";
 import { isId, publicEvent, type Event } from "@/lib/event-server";
+import { formatHours, listCloses } from "@/lib/hours";
 import { getSession } from "@/lib/session";
 import { isActive } from "@/lib/volunteer";
 import { myContacts, myPlace } from "@/lib/volunteer-server";
+import { FeedbackForm } from "./feedback";
 import { JoinForm } from "./join";
 
 type Props = PageProps<"/events/[id]">;
@@ -45,6 +47,13 @@ async function JoinPanel({ event }: { event: Event }) {
     return (
       <Panel title="You and this event">
         <Standing event={place} />
+        {place.status === "confirmed" && over && (
+          <p>
+            {listCloses(event) > now
+              ? "The NGO has not recorded your hours yet. We will email you when it does."
+              : "The NGO did not record any hours in time. This does not count as being absent."}
+          </p>
+        )}
         {place.status === "pending" && !over && <p>The NGO decides who gets a place. We will email you.</p>}
         {place.status === "waitlisted" && !over && (
           <p>
@@ -79,6 +88,39 @@ async function JoinPanel({ event }: { event: Event }) {
           />
         )}
         {event.starts_at > now && <LeaveButton id={event.id} confirmed={place.status === "confirmed"} />}
+      </Panel>
+    );
+  }
+
+  if (place && (place.status === "attended" || place.status === "no_show")) {
+    return (
+      <Panel title="You and this event">
+        <Standing event={place} />
+        {place.status === "attended" ? (
+          <p>
+            <span className="block text-5xl leading-none font-bold tracking-tighter">{formatHours(place.minutes)}</span>
+            {place.minutes ? "counted for you." : "Less than 30 minutes inside the event’s time does not count, and one day gives 6 hours at most."}
+          </p>
+        ) : (
+          <p>
+            Were you there? Call the coordinator
+            {place.coordinator_phone && (
+              <>
+                {" "}
+                <a href={`tel:${place.coordinator_phone}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                  {place.coordinator_phone}
+                </a>
+              </>
+            )}
+            . The NGO can change its list until {formatMoment(listCloses(event))}.
+          </p>
+        )}
+        {place.code && place.minutes > 0 && (
+          <Link href={`/certificates/${place.code}`} className="flex min-h-14 items-center justify-center rounded-full bg-primary px-6 text-lg font-semibold text-on-primary hover:bg-primary-hover">
+            Open your certificate
+          </Link>
+        )}
+        {place.status === "attended" && (place.rated ? <p>Thank you for your feedback.</p> : over && <FeedbackForm id={event.id} />)}
       </Panel>
     );
   }

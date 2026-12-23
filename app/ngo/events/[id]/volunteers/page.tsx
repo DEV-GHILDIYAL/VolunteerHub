@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { myEvent } from "@/lib/event-server";
+import { listOpens } from "@/lib/hours";
 import { requireUser } from "@/lib/session";
 import { volunteersOf, type Volunteer } from "@/lib/volunteer-server";
 import { Decide } from "./decide";
@@ -32,7 +33,7 @@ function People({ title, people, open }: { title: string; people: Volunteer[]; o
               </p>
             )}
             {person.needs && <p className="mt-2 break-words whitespace-pre-line">Support needed: {person.needs}</p>}
-            {open && person.status !== "confirmed" && <Decide id={person.id} name={person.name} waiting={person.status === "waitlisted"} />}
+            {open && (person.status === "pending" || person.status === "waitlisted") && <Decide id={person.id} name={person.name} waiting={person.status === "waitlisted"} />}
           </li>
         ))}
       </ul>
@@ -59,9 +60,14 @@ export default async function VolunteersPage({ params }: PageProps<"/ngo/events/
       <p className="mt-1 max-w-prose text-muted">
         Use phone numbers only for this event. They disappear from this page 7 days after it.
       </p>
+      {event.status === "published" && listOpens(event) <= new Date() && (
+        <Link href={`/ngo/events/${event.id}/attendance`} className="mt-3 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+          Attendance list
+        </Link>
+      )}
       {!people.length && <p className="mt-10 rounded-3xl bg-surface px-6 py-12 text-lg">Nobody has joined yet.</p>}
       <People title="Waiting for your answer" people={group("pending")} open={open} />
-      <People title="Confirmed" people={group("confirmed")} open={open} />
+      <People title="Confirmed" people={[...group("confirmed"), ...group("attended"), ...group("no_show")]} open={open} />
       <People title="Waiting list" people={group("waitlisted")} open={open} />
     </div>
   );

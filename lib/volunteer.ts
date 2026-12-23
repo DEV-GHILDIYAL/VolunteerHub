@@ -14,7 +14,7 @@ export type Likes = {
   mode: keyof typeof modeChoices;
 };
 export type Contacts = { phone: string; emergency_name: string; emergency_phone: string };
-export type Standing = "pending" | "confirmed" | "waitlisted" | "rejected" | "withdrawn" | "event_cancelled";
+export type Standing = "pending" | "confirmed" | "waitlisted" | "rejected" | "withdrawn" | "event_cancelled" | "attended" | "no_show";
 export const isActive = (status?: Standing) => status === "pending" || status === "confirmed" || status === "waitlisted";
 
 const keysOf = <T extends object>(value: T) => Object.keys(value) as (keyof T & string)[];

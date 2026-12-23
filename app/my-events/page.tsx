@@ -57,7 +57,12 @@ export default async function MyEventsPage() {
   const rest = events.filter((event) => !coming.includes(event));
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <h1 className="text-5xl leading-none tracking-tighter sm:text-6xl">My events</h1>
+      <div className="flex flex-wrap items-end justify-between gap-x-6">
+        <h1 className="text-5xl leading-none tracking-tighter sm:text-6xl">My events</h1>
+        <Link href="/my-hours" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+          Your hours and certificates
+        </Link>
+      </div>
       {coming.length ? (
         <section className="mt-10">
           <h2 className="text-2xl tracking-tight">Coming up</h2>

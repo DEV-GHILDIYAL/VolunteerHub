@@ -21,16 +21,26 @@ export type MyEvent = {
   coordinator_name: string | null;
   coordinator_phone: string | null;
   meeting_url: string | null;
+  minutes: number;
+  /** Of the certificate for this event. */
+  code: string | null;
+  rated: boolean;
 };
 export type Volunteer = {
   id: string;
   name: string;
-  status: "pending" | "confirmed" | "waitlisted";
+  status: "pending" | "confirmed" | "waitlisted" | "attended" | "no_show";
   queued_at: Date;
   needs: string | null;
   phone: string | null;
   emergency_name: string | null;
   emergency_phone: string | null;
+  arrived_at: Date | null;
+  left_at: Date | null;
+  absent: boolean;
+  minutes: number;
+  /** An admin took the hours back. */
+  revoked: boolean;
 };
 
 export const myEvents = (userId: string) =>

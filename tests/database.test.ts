@@ -57,6 +57,13 @@ const reviewedDefinerFunctions = [
   "public.decide_application",
   "public.event_volunteers",
   "public.my_events",
+  "public.mark_attendance",
+  "public.submit_attendance",
+  "public.revoke_hours",
+  "public.event_hours",
+  "public.give_feedback",
+  "public.event_feedback",
+  "public.check_certificate",
 ];
 const appSchemas = `n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_%' and has_schema_privilege(n.oid, 'usage')`;
 

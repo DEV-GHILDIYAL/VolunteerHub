@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { EventDetails } from "@/components/event-details";
 import { EventStatus } from "@/components/event-status";
 import { Facts } from "@/components/facts";
+import { Feedback } from "@/components/feedback";
 import type { EventStatus as Status } from "@/lib/event";
 import { canEdit, myEvent } from "@/lib/event-server";
+import { listOpens } from "@/lib/hours";
+import { feedbackOf } from "@/lib/hours-server";
 import { requireUser } from "@/lib/session";
 import { CancelForm, DeleteDraft, PublishForm } from "../forms";
 
@@ -25,6 +28,7 @@ export default async function NgoEventPage({ params }: PageProps<"/ngo/events/[i
   const event = await myEvent(user.id, (await params).id);
   if (!event) notFound();
   const over = event.ends_at <= new Date();
+  const feedback = over ? await feedbackOf(user.id, event.id) : [];
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <Link href="/ngo/events" className={link}>
@@ -58,6 +62,11 @@ export default async function NgoEventPage({ params }: PageProps<"/ngo/events/[i
               Volunteers: {event.confirmed_count} of {event.capacity} places taken
             </Link>
           )}
+          {event.status === "published" && listOpens(event) <= new Date() && (
+            <Link href={`/ngo/events/${event.id}/attendance`} className={link}>
+              Attendance list
+            </Link>
+          )}
           {event.status === "draft" && <DeleteDraft id={event.id} />}
         </div>
         {event.status === "draft" && <PublishForm id={event.id} online={event.mode === "online"} />}
@@ -74,6 +83,7 @@ export default async function NgoEventPage({ params }: PageProps<"/ngo/events/[i
             ]}
           />
         </section>
+        <Feedback given={feedback} />
         {(event.status === "published" || event.status === "submitted") && !over && (
           <section className="max-w-xl border-t border-line pt-8">
             <h2 className="mb-4 text-2xl">Cancel the event</h2>

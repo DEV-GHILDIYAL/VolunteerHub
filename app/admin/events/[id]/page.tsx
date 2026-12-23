@@ -4,9 +4,12 @@ import { notFound } from "next/navigation";
 import { EventDetails } from "@/components/event-details";
 import { EventStatus } from "@/components/event-status";
 import { Facts } from "@/components/facts";
+import { Feedback } from "@/components/feedback";
 import { asUser } from "@/lib/db";
 import { isId, privateEvent } from "@/lib/event-server";
+import { feedbackOf, hoursOf } from "@/lib/hours-server";
 import { requireAdmin } from "@/lib/session";
+import { HoursCheck } from "./hours-check";
 import { EventReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Check an event" };
@@ -18,6 +21,7 @@ export default async function EventReviewPage({ params }: PageProps<"/admin/even
   const { id } = await params;
   const event = isId(id) ? await asUser(admin.id, (client) => privateEvent(client, id)) : undefined;
   if (!event) notFound();
+  const [hours, feedback] = await Promise.all([hoursOf(admin.id, event.id), feedbackOf(admin.id, event.id)]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <Link href="/admin" className={link}>
@@ -44,6 +48,8 @@ export default async function EventReviewPage({ params }: PageProps<"/admin/even
             ]}
           />
         </section>
+        <Feedback given={feedback} />
+        <HoursCheck id={event.id} people={hours} own={event.owner_id === admin.id} />
         {event.owner_id === admin.id ? (
           <p className="font-medium">This is an event of your own NGO, so another admin has to decide.</p>
         ) : (

@@ -37,6 +37,9 @@ export default async function AccountPage() {
           <Link href="/my-events" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
             See your events
           </Link>
+          <Link href="/my-hours" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+            Your hours and certificates
+          </Link>
         </div>
       </section>
       <section className="space-y-2 pt-6">

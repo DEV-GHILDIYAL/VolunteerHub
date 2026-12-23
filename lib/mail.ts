@@ -7,7 +7,7 @@ import { formatMoment } from "./event";
 // forgotten and never sent for something that did not happen. This only empties that queue.
 
 type Mail = { id: string; tries: number; email: string; kind: string; event_id: string; starts_at: Date };
-type Page = "event" | "mine" | "ngo";
+type Page = "event" | "mine" | "ngo" | "hours" | "list";
 
 // No event name here: emails never carry text that someone typed.
 const news: Record<string, (when: string) => [subject: string, text: string, button: string, page: Page]> = {
@@ -21,11 +21,17 @@ const news: Record<string, (when: string) => [subject: string, text: string, but
   hidden: (when) => ["Your event is on hold", `We have taken the event on ${when} (India time) off the site while we look at something. Please do not go there unless we write to you again.`, "See your events", "mine"],
   shown: (when) => ["Your event is on again", `The event on ${when} (India time) is back on the site, and you are still on its list.`, "Open the event", "event"],
   reminder: (when) => ["Your event is coming up", `You have a place at the event on ${when} (India time). If you can’t make it, give up your place on its page, so someone else can come.`, "Open the event", "event"],
+  hours: (when) => ["Your hours are recorded", `The NGO recorded your attendance at the event on ${when} (India time). See your hours and certificate on your page. If something is wrong, call the coordinator within 72 hours of the end of the event.`, "See your hours", "hours"],
+  no_show: (when) => ["You were marked as absent", `The NGO wrote that you did not come to the event on ${when} (India time). If you were there, call the coordinator within 72 hours of the end of the event. The number is on the event’s page.`, "Open the event", "event"],
+  revoked: (when) => ["Your hours were taken back", `After a check, we took back the hours for the event on ${when} (India time). Its certificate is no longer valid.`, "See your hours", "hours"],
+  attendance: (when) => ["Record who came to your event", `Your event on ${when} (India time) is over, and some volunteers have no attendance yet. They get their hours only if you submit the list within 72 hours of the end.`, "Open the attendance list", "list"],
   applied: (when) => ["Someone wants to join your event", `A volunteer asked to join your event on ${when} (India time). More may ask in the next hour without another email.`, "See who asked", "ngo"],
 };
 const paths: Record<Page, (id: string) => string> = {
   event: (id) => `/events/${id}`,
   mine: () => "/my-events",
+  hours: () => "/my-hours",
+  list: (id) => `/ngo/events/${id}/attendance`,
   ngo: (id) => `/ngo/events/${id}/volunteers`,
 };
 

@@ -82,6 +82,15 @@ const messages: Record<string, string> = {
   EVENT_FULL: "Every place is taken. Raise the number of volunteers first, or put this person on the waiting list.",
   MODE_LOCKED: "People have joined, so it cannot change between in person and online. Cancel it and make a new event.",
   CAPACITY_TOO_LOW: "More people than that already have a confirmed place.",
+  ATTENDANCE_CLOSED: "The attendance list is open from an hour before the event until 72 hours after it.",
+  HOURS_REVOKED: "An admin took these hours back, so they cannot be given again.",
+  WRONG_TIMES: "The time someone left must be after the time they arrived.",
+  OUTSIDE_EVENT: "This time is in the future, or not within an hour of the event.",
+  ELSEWHERE: "Another NGO wrote down this person at its own event at this time.",
+  LEFT_MISSING: "Someone has an arrival time but no leaving time. Add it first.",
+  REVOKE_REASON_REQUIRED: "Write why you take the hours back.",
+  NO_HOURS: "There are no hours to take back.",
+  FEEDBACK_CLOSED: "You can give feedback once, up to 30 days after an event you attended.",
   DUPLICATE: "Another NGO is already approved with this registration number, type and state.",
 };
 

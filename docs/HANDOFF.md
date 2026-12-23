@@ -2,7 +2,7 @@
 
 Date: 23 December 2026. Ye document naye Claude (ya kisi designer/developer) ke liye hai, taaki wo yahin se kaam aage badha sake.
 
-**Agla kaam: Phase 5, attendance aur rewards.** Phase 4 (volunteers) aur naya look (home, events, event page, My events) ban chuke hain. Login, NGO aur admin pages ko naye colours aur font mile hain, par unka layout purana hai. Neeche Design section ke purane colours ab `app/globals.css` se alag hain; sahi wahi file hai.
+**Agla kaam: Phase 7, safety aur privacy (report button, account delete).** Phase 6 (gallery) aur 8 (school) launch ke baad rakhne ki salah hai. Phase 4, Phase 5 aur naya look (home, events, event page, My events, hours, certificates) ban chuke hain. Login, NGO aur admin pages ko naye colours aur font mile hain, par unka layout purana hai. Neeche Design section ke purane colours ab `app/globals.css` se alag hain; sahi wahi file hai.
 
 ## Claude Desktop mein pehla message
 
@@ -36,15 +36,23 @@ Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
 | 1. Accounts | Bana hai: sign-up, email confirm, login, password reset, admin ka two-factor |
 | 2. NGO verification | Bana hai: NGO form, document upload, admin review, emails |
 | 3. Events | Bana hai: create, edit, cancel, admin check, public event list, event page, NGO page |
-| 4. Volunteers | Bana hai: pasand, sujhav, join (turant ya NGO ke haan se), waiting list, emails, reminders. Baaki: NGO ke apne 3 sawaal, skills, aur feedback (attendance ke baad) |
-| 5. Attendance + rewards | Baaki |
+| 4. Volunteers | Bana hai: pasand, sujhav, join (turant ya NGO ke haan se), waiting list, emails, reminders. Baaki: NGO ke apne 3 sawaal aur skills |
+| 5. Attendance + rewards | Bana hai: attendance list, verified hours, badges, certificates, certificate check, feedback, admin hours wapas le sakta hai. Baaki: teacher ka confirm (Phase 8 ke saath), volunteer ka "galat attendance" report button (Phase 7 ke saath) |
 | 6. Gallery | Baaki: event photos, private aur public |
 | 7. Safety + privacy | Baaki: report button, data delete |
 | 8. School feature | Baaki |
 | 9. Pilot | Baaki |
 | 10. Public launch | Baaki |
 
-**Hours, badges aur certificates abhi nahi chalte.** Home page pe unpe "Coming soon" likha hai.
+### Phase 5 kaise chalta hai
+
+- Sab `db/migrations/0010_attendance.sql` mein hai. NGO list mein time likhta hai, phir submit karta hai. Submit pe hi hours milte hain; dobara submit karne pe sirf badlav judta hai.
+- List event se 1 ghanta pehle khulti hai, khatam hone ke 72 ghante baad band. NGO bhool jaye toh reminder jata hai, aur volunteer kabhi apne aap absent nahi hota.
+- Hours event ke time ke andar hi ginte hain, 15 minute tak round down, 30 minute se kam pe kuch nahi, ek din mein max 6 ghante.
+- `reward_ledger` mein entry kabhi badalti nahi, sirf nayi judti hai. Certificate valid hai ya nahi, ye har baar ledger se nikalta hai.
+- 50 hours wale certificate pe NGO ke sign ki khaali jagah hai. Website khud sign nahi karti.
+- Doosre badge ka naam "Deep Roots" rakha hai (`lib/hours.ts`), badal sakte ho.
+- Security review Claude ne khud kiya hai, kisi alag reviewer ne nahi.
 
 ### Phase 4 kaise chalta hai
 
@@ -67,7 +75,9 @@ Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
 | Sab | Terms, Privacy (draft, vakil ko dikhane hain) | `/terms`, `/privacy` |
 | Login ke baad | Mera account | `/account` |
 | Login ke baad | Mere events, pasand aur contacts | `/my-events`, `/account/volunteer` |
-| NGO | Ek event ke volunteers | `/ngo/events/[id]/volunteers` |
+| Login ke baad | Hours, badges aur certificates | `/my-hours` |
+| Sab | Certificate check | `/certificates`, `/certificates/[code]` |
+| NGO | Ek event ke volunteers aur attendance | `/ngo/events/[id]/volunteers`, `/ngo/events/[id]/attendance` |
 | NGO | Registration aur status | `/ngo`, `/ngo/details`, `/ngo/contact`, `/ngo/documents` |
 | NGO | Apne events | `/ngo/events`, `/ngo/events/new`, `/ngo/events/[id]`, `/ngo/events/[id]/edit` |
 | Admin | Dashboard aur review | `/admin`, `/admin/ngos/[id]`, `/admin/events/[id]` |
@@ -154,7 +164,7 @@ Images `public` folder mein rakho aur Next.js ka `Image` component use karo. Doo
 **Design karte waqt inhe mat chhedna:** `db`, `proxy.ts`, `app/api`, `lib` (email ke colours chhod ke), aur `actions` wali files. Inme security hai.
 
 - `proxy.ts` ke security rule ki wajah se JSX mein `style={...}` kaam nahi karega. Tailwind classes use karo. Bahar ke scripts, fonts aur images bhi band hain.
-- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0010_...sql` mein jayega.
+- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0011_...sql` mein jayega.
 - Look badalne pe kuch browser tests ka text ya jagah badalni padegi, jaise paudhe wala test. Security ke tests mat hatana.
 
 ### Security mein kya laga hai
@@ -171,8 +181,8 @@ AWS Mumbai mein ek chhota server, private subnet mein, Docker ke saath, Cloudfla
 
 ## Abhi adhura kya hai
 
-1. **Tests:** Phase 4 ke baad 94 database/unit tests aur 78 browser tests ek alag copy pe pass hue (23 December). Is computer ke Docker pe abhi chalane hain.
-2. **Git:** sab kuch local branch `phases-0-to-4` pe commit hai, par GitHub pe push nahi hua. Saara kaam sirf is computer pe hai.
+1. **Tests:** Phase 5 ke baad 106 database/unit tests aur 84 browser tests ek alag copy pe pass hue (23 December).
+2. **Git:** sab kuch local branch `phases-0-to-4` pe commit hai, aur GitHub pe bhi hai. Har naye commit ke baad push karna yaad rakho.
 3. **Test data:** database mein tests ke nakli accounts aur NGOs hain (`@example.test` email, "Beach Trust ..." naam). Launch se pehle hatane hain. Ek account aur hai jo test ka nahi hai, use mat hatana.
 4. **Login ke extra kaam:** Google login, bot check (Turnstile), password badalna, naam badalna.
 5. **Files:** NGO documents abhi database mein hain, total 5 GB tak. Virus check nahi hai.

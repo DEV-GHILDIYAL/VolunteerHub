@@ -49,6 +49,14 @@ const sections = [
     ],
   },
   {
+    title: "What we store after an event",
+    points: [
+      "When you arrived and left, or that you did not come, as the NGO wrote it, and the hours that gives.",
+      "Your certificates. Each has a long code. Anyone you give the code or link to sees your name, the event, the NGO, the date and the hours. We do not list certificates anywhere.",
+      "Feedback you write. The NGO and our admins read it without your name, but the NGO may guess who wrote it at a small event.",
+    ],
+  },
+  {
     title: "Who sees it",
     points: [
       "We do not sell your details or use them for advertising.",

@@ -15,7 +15,6 @@
   --color-primary-active: #000000;
   --color-primary-tint: #e0e6ec;
   --color-primary-raised: #292d32;
-  --color-primary-badge: #454c54;
   --color-on-primary: #ffffff;
   --color-on-primary-muted: #c3cad1;
   --color-steel: #929da7;
@@ -70,5 +69,25 @@
     background:
       radial-gradient(70% 130% at 88% 110%, #ff4b32 0%, rgb(255 75 50 / 0.5) 36%, rgb(255 75 50 / 0) 72%),
       var(--color-primary);
+  }
+}
+
+/* Certificates are the only pages made for printing. */
+@page certificate {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  body:has(.certificate) {
+    /* On the body, because a change of page size further in starts a new sheet. */
+    page: certificate;
+    display: block;
+    min-height: 0;
+    background: #ffffff;
+  }
+  .certificate {
+    width: 297mm;
+    height: 209mm;
+    print-color-adjust: exact;
   }
 }

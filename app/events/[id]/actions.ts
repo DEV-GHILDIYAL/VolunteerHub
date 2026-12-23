@@ -1,7 +1,7 @@
 "use server";
 
 import { consume } from "@/lib/auth";
-import { text } from "@/lib/ngo";
+import { choice, text } from "@/lib/ngo";
 import { change } from "@/lib/ngo-server";
 import { requireUser } from "@/lib/session";
 import { parseContacts } from "@/lib/volunteer";
@@ -26,4 +26,15 @@ export async function leaveEvent(id: string) {
   const user = await requireUser();
   if (!(await allowed(user.id))) return tooMany;
   return change(user.id, (client) => client.query("select public.leave_event($1)", [id]));
+}
+
+export async function giveFeedback(id: string, data: FormData) {
+  const user = await requireUser();
+  return change(user.id, (client) =>
+    client.query("select public.give_feedback($1, $2, $3)", [
+      id,
+      Number(choice(data.get("rating"), ["1", "2", "3", "4", "5"], "Choose how it was.")),
+      text(data, "comment", "Your message", 1000, { lines: true, optional: true }),
+    ]),
+  );
 }

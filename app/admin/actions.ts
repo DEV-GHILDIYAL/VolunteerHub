@@ -2,8 +2,9 @@
 
 import { emailsOf } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
+import { isId } from "@/lib/event-server";
 import { parseEventReview, type EventDecision } from "@/lib/event";
-import { parseReview, type Decision } from "@/lib/ngo";
+import { InputError, parseReview, text, type Decision } from "@/lib/ngo";
 import { change } from "@/lib/ngo-server";
 import { requireAdmin } from "@/lib/session";
 
@@ -53,6 +54,16 @@ export async function reviewEvent(id: string, sentAt: string | null, data: FormD
   });
   if (!problem && told) tellOwner(told.owner, eventNews[told.decision], "Open your event", `/ngo/events/${id}`);
   return problem;
+}
+
+/** For one person, or for "everyone" at the event. */
+export async function revokeHours(id: string, data: FormData) {
+  const admin = await requireAdmin();
+  return change(admin.id, async (client) => {
+    const who = data.get("who");
+    if (typeof who !== "string" || !(who === "everyone" || isId(who))) throw new InputError("Choose whose hours you take back.");
+    await client.query("select public.revoke_hours($1, $2, $3)", [id, who === "everyone" ? null : who, text(data, "reason", "The reason", 500, { lines: true })]);
+  });
 }
 
 /** Nobody waits for the email, and a decision stands even if it cannot be sent. */
