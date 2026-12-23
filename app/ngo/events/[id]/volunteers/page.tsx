@@ -34,6 +34,9 @@ function People({ title, people, open }: { title: string; people: Volunteer[]; o
             )}
             {person.needs && <p className="mt-2 break-words whitespace-pre-line">Support needed: {person.needs}</p>}
             {open && (person.status === "pending" || person.status === "waitlisted") && <Decide id={person.id} name={person.name} waiting={person.status === "waitlisted"} />}
+            <Link href={`/report?volunteer=${person.id}`} aria-label={`Report ${person.name}`} className="mt-2 inline-flex min-h-11 items-center text-muted underline underline-offset-4">
+              Report
+            </Link>
           </li>
         ))}
       </ul>

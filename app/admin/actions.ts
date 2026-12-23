@@ -66,6 +66,20 @@ export async function revokeHours(id: string, data: FormData) {
   });
 }
 
+/** These return what went wrong, or nothing. The database checks again that an admin asks. */
+const asAdmin = async (sql: string, values: (data: FormData) => unknown[], data: FormData) => {
+  const admin = await requireAdmin();
+  return change(admin.id, (client) => client.query(sql, values(data)));
+};
+const answer = (data: FormData, label: string) => text(data, "text", label, 1000, { lines: true });
+
+export const closeReport = async (id: string, data: FormData) =>
+  asAdmin("select public.close_report($1, $2)", (form) => [id, answer(form, "The answer")], data);
+export const suspendPerson = async (id: string, on: boolean, data: FormData) =>
+  asAdmin("select public.suspend_person($1, $2, $3)", (form) => [id, on, answer(form, "The reason")], data);
+export const reopenList = async (eventId: string) => asAdmin("select public.reopen_attendance($1)", () => [eventId], new FormData());
+export const setPause = async (what: string, on: boolean) => asAdmin("select public.set_pause($1, $2)", () => [what, on], new FormData());
+
 /** Nobody waits for the email, and a decision stands even if it cannot be sent. */
 function tellOwner(owner: string, [subject, text]: News, button: string, path: string) {
   void emailsOf([owner])

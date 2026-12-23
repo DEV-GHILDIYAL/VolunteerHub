@@ -76,6 +76,17 @@ function create() {
     // The route logs unexpected errors by code only.
     onAPIError: { throw: true },
     user: { additionalFields: { dateOfBirth: { type: "string", required: true, returned: false } } },
+    databaseHooks: {
+      session: {
+        create: {
+          // After the password and the second step, so a stranger does not learn it.
+          before: async ({ userId }) => {
+            const { rowCount } = await authDb().query('select from auth."user" where id = $1 and "suspendedAt" is not null', [userId]);
+            if (rowCount) throw new APIError("FORBIDDEN", { code: "ACCOUNT_SUSPENDED", message: "This account is suspended." });
+          },
+        },
+      },
+    },
     session: { expiresIn: 7 * DAY, disableSessionRefresh: true },
     emailAndPassword: {
       enabled: true,
@@ -137,6 +148,8 @@ function create() {
       before: createAuthMiddleware(async (ctx) => {
         // Before the email is looked up, so the answer is the same for a registered address.
         if (ctx.path === "/sign-up/email") {
+          const { rows } = await authDb().query<{ paused: boolean }>("select auth.is_paused('sign_up') as paused");
+          if (rows[0]!.paused) throw refuse("PAUSED", "New accounts are paused.");
           const { name, dateOfBirth, acceptTerms } = ctx.body ?? {};
           if (typeof name !== "string" || !/^[^\p{Cc}\u202A-\u202E\u2066-\u2069]{1,80}$/u.test(name) || !name.trim()) {
             throw refuse("BAD_NAME", "Enter your name, up to 80 characters.");
@@ -178,6 +191,38 @@ let instance: ReturnType<typeof create> | undefined;
 
 // Created on first use, because the build has no secrets.
 export const auth = () => (instance ??= create());
+
+const refusals: Record<string, string> = {
+  ADMIN_ACCOUNT: "An admin’s account cannot be deleted here. Another admin has to take your admin rights away first.",
+  EVENTS_COMING: "Your NGO has coming events, and people count on them. Cancel them first, then delete your account.",
+  LIST_OPEN: "An event of your NGO ended less than 72 hours ago, and some volunteers have no attendance yet. Submit the list first, so they get their hours.",
+};
+
+/** Deletes the account for good. Returns what went wrong, or nothing. */
+export async function deleteAccount(user: { id: string; email: string }, password: string, headers: Headers): Promise<string | undefined> {
+  // The same count as for other password checks, so a stolen login cannot guess here either.
+  if (!(await consume(`password:${user.id}`, { window: 15 * MINUTE, max: 10 })).allowed) return "Too many tries. Wait 15 minutes, then try again.";
+  try {
+    await auth().api.verifyPassword({ body: { password }, headers });
+  } catch (error) {
+    if (error instanceof APIError) return "That password is not right.";
+    throw error;
+  }
+  try {
+    await authDb().query("select auth.delete_account($1)", [user.id]);
+  } catch (error) {
+    const known = refusals[(error as Error).message];
+    if (known) return known;
+    throw error;
+  }
+  void sendEmail({
+    to: user.email,
+    subject: "Your account is deleted",
+    text: "We deleted your VolunteerHub account, as you asked. If it was not you, someone knows your password: change it wherever else you use it.",
+    button: "Open VolunteerHub",
+    url: process.env.SITE_URL!,
+  });
+}
 
 /** The only way out of the login data for the rest of the site: addresses to write to, by account id. */
 export async function emailsOf(userIds: string[]) {

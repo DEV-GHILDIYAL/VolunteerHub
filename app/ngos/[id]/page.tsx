@@ -1,4 +1,4 @@
-import { BadgeCheck, CircleAlert } from "lucide-react";
+import { BadgeCheck, CircleAlert, Flag } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -69,6 +69,9 @@ export default async function NgoProfilePage(props: Props) {
           How we check NGOs
         </Link>
       </p>
+      <Link href={`/report?ngo=${ngo.id}`} className="mt-6 inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-4">
+        <Flag className="size-4" aria-hidden="true" /> Report this NGO
+      </Link>
     </div>
   );
 }

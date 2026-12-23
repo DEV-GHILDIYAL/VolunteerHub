@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-for (const path of ["/", "/events", "/events?cause=Health&city=x&mode=online&from=2027-01-01&page=2", "/no-such-page", "/sign-up", "/login", "/login?reset=1", "/confirm-email?token=x", "/forgot-password", "/reset-password?token=x", "/terms", "/privacy", "/certificates", "/certificates?code=x"]) {
+for (const path of ["/", "/events", "/events?cause=Health&city=x&mode=online&from=2027-01-01&page=2", "/no-such-page", "/sign-up", "/login", "/login?reset=1", "/confirm-email?token=x", "/forgot-password", "/reset-password?token=x", "/terms", "/privacy", "/certificates", "/certificates?code=x", "/report", "/goodbye"]) {
   test(`${path} is accessible, fits the screen and has no script errors`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));

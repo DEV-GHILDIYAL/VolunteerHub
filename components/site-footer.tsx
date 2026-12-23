@@ -18,6 +18,11 @@ export function SiteFooter() {
             </Link>
           </li>
           <li>
+            <Link href="/report" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:decoration-2">
+              Report a problem
+            </Link>
+          </li>
+          <li>
             <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:decoration-2">
               Privacy
             </Link>

@@ -66,6 +66,18 @@ export default async function AccountPage() {
         </p>
         <TwoFactor enabled={enabled} />
       </section>
+      <section className="space-y-2 pt-6">
+        <h2 className="text-2xl">Your data</h2>
+        <p className="text-muted">Take a copy of what we hold about you, or delete your account.</p>
+        <div className="flex flex-wrap gap-x-6">
+          <a href="/api/my-data" download className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+            Download a copy
+          </a>
+          <Link href="/account/delete" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+            Delete your account
+          </Link>
+        </div>
+      </section>
       <section className="border-t border-line pt-8">
         <LogOut />
       </section>

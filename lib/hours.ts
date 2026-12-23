@@ -42,4 +42,5 @@ export function readCode(value: string) {
 
 /** From an hour before the event until 72 hours after it. The database checks the same. */
 export const listOpens = (event: { starts_at: Date }) => new Date(event.starts_at.getTime() - HOUR);
-export const listCloses = (event: { ends_at: Date }) => new Date(event.ends_at.getTime() + 72 * HOUR);
+export const listCloses = (event: { ends_at: Date; reopened_until?: Date | null }) =>
+  new Date(Math.max(event.ends_at.getTime() + 72 * HOUR, event.reopened_until?.getTime() ?? 0));

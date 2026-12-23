@@ -91,6 +91,11 @@ const messages: Record<string, string> = {
   REVOKE_REASON_REQUIRED: "Write why you take the hours back.",
   NO_HOURS: "There are no hours to take back.",
   FEEDBACK_CLOSED: "You can give feedback once, up to 30 days after an event you attended.",
+  TOO_MANY_REPORTS: "You have sent many reports today. Reports about safety still work. Send the rest tomorrow.",
+  REPORT_TARGET_GONE: "We cannot find this any more. Send it as a general report and say what it is about.",
+  ATTENDANCE_REPORT_CLOSED: "You can report your attendance up to 14 days after an event where you had a place.",
+  ANSWER_REQUIRED: "Write an answer first.",
+  PAUSED: "This is paused for the whole site right now. Try again tomorrow.",
   DUPLICATE: "Another NGO is already approved with this registration number, type and state.",
 };
 

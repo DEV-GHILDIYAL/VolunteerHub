@@ -64,6 +64,14 @@ const reviewedDefinerFunctions = [
   "public.give_feedback",
   "public.event_feedback",
   "public.check_certificate",
+  "public.file_report",
+  "public.all_reports",
+  "public.close_report",
+  "public.suspend_person",
+  "public.reopen_attendance",
+  "public.recent_log",
+  "public.set_pause",
+  "public.my_data",
 ];
 const appSchemas = `n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_%' and has_schema_privilege(n.oid, 'usage')`;
 

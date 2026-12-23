@@ -2,7 +2,7 @@
 
 Date: 23 December 2026. Ye document naye Claude (ya kisi designer/developer) ke liye hai, taaki wo yahin se kaam aage badha sake.
 
-**Agla kaam: Phase 7, safety aur privacy (report button, account delete).** Phase 6 (gallery) aur 8 (school) launch ke baad rakhne ki salah hai. Phase 4, Phase 5 aur naya look (home, events, event page, My events, hours, certificates) ban chuke hain. Login, NGO aur admin pages ko naye colours aur font mile hain, par unka layout purana hai. Neeche Design section ke purane colours ab `app/globals.css` se alag hain; sahi wahi file hai.
+**Agla kaam: AWS pe deploy, backup aur restore ka test, asli emails, bot check (Turnstile).** Phase 6 (gallery) aur 8 (school) launch ke baad rakhne ki salah hai. Phase 4, 5, 7 aur naya look (home, events, event page, My events, hours, certificates) ban chuke hain. Login, NGO aur admin pages ko naye colours aur font mile hain, par unka layout purana hai. Neeche Design section ke purane colours ab `app/globals.css` se alag hain; sahi wahi file hai.
 
 ## Claude Desktop mein pehla message
 
@@ -37,12 +37,21 @@ Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
 | 2. NGO verification | Bana hai: NGO form, document upload, admin review, emails |
 | 3. Events | Bana hai: create, edit, cancel, admin check, public event list, event page, NGO page |
 | 4. Volunteers | Bana hai: pasand, sujhav, join (turant ya NGO ke haan se), waiting list, emails, reminders. Baaki: NGO ke apne 3 sawaal aur skills |
-| 5. Attendance + rewards | Bana hai: attendance list, verified hours, badges, certificates, certificate check, feedback, admin hours wapas le sakta hai. Baaki: teacher ka confirm (Phase 8 ke saath), volunteer ka "galat attendance" report button (Phase 7 ke saath) |
+| 5. Attendance + rewards | Bana hai: attendance list, verified hours, badges, certificates, certificate check, feedback, admin hours wapas le sakta hai. Baaki: teacher ka confirm (Phase 8 ke saath) |
 | 6. Gallery | Baaki: event photos, private aur public |
-| 7. Safety + privacy | Baaki: report button, data delete |
+| 7. Safety + privacy | Bana hai: reports, admin queue, account suspend, site ke hisse pause karna, admin log, data ki copy, account delete, purana data apne aap saaf. Baaki: bot check (Turnstile), bina login report, shikayat sunne wale insaan ka naam |
 | 8. School feature | Baaki |
 | 9. Pilot | Baaki |
 | 10. Public launch | Baaki |
+
+### Phase 7 kaise chalta hai
+
+- Sab `db/migrations/0011_safety.sql` mein hai. Report admin ko turant email hoti hai; child safety, harassment aur unsafe sabse upar aate hain. NGO ya volunteer ko kabhi nahi bataya jata ki report hui ya kisne ki.
+- Account delete: volunteer ka sab kuch turant jata hai. Jis NGO ke events mein log aaye the, uska account khaali khol ban jata hai, taaki doosron ke hours aur certificates bache rahein.
+- Suspend hua NGO account delete karke usi registration number se wapas nahi aa sakta.
+- Admin ka account website se delete nahi hota; pehle `scripts/admin.mjs remove` chalana hai.
+- `/admin` pe sabse neeche switches hain: naye accounts, join, publish, upload pause karne ke liye.
+- `lib/mail.ts` har ghante purane logins, 30 din purane adhure sign-up aur purani NGO files saaf karta hai.
 
 ### Phase 5 kaise chalta hai
 
@@ -76,6 +85,9 @@ Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
 | Login ke baad | Mera account | `/account` |
 | Login ke baad | Mere events, pasand aur contacts | `/my-events`, `/account/volunteer` |
 | Login ke baad | Hours, badges aur certificates | `/my-hours` |
+| Sab | Report karna, apni reports | `/report` |
+| Login ke baad | Account delete, data ki copy | `/account/delete`, `/api/my-data` |
+| Admin | Reports aur log | `/admin/reports`, `/admin/log` |
 | Sab | Certificate check | `/certificates`, `/certificates/[code]` |
 | NGO | Ek event ke volunteers aur attendance | `/ngo/events/[id]/volunteers`, `/ngo/events/[id]/attendance` |
 | NGO | Registration aur status | `/ngo`, `/ngo/details`, `/ngo/contact`, `/ngo/documents` |
@@ -164,7 +176,7 @@ Images `public` folder mein rakho aur Next.js ka `Image` component use karo. Doo
 **Design karte waqt inhe mat chhedna:** `db`, `proxy.ts`, `app/api`, `lib` (email ke colours chhod ke), aur `actions` wali files. Inme security hai.
 
 - `proxy.ts` ke security rule ki wajah se JSX mein `style={...}` kaam nahi karega. Tailwind classes use karo. Bahar ke scripts, fonts aur images bhi band hain.
-- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0011_...sql` mein jayega.
+- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0012_...sql` mein jayega.
 - Look badalne pe kuch browser tests ka text ya jagah badalni padegi, jaise paudhe wala test. Security ke tests mat hatana.
 
 ### Security mein kya laga hai
@@ -181,7 +193,7 @@ AWS Mumbai mein ek chhota server, private subnet mein, Docker ke saath, Cloudfla
 
 ## Abhi adhura kya hai
 
-1. **Tests:** Phase 5 ke baad 106 database/unit tests aur 84 browser tests ek alag copy pe pass hue (23 December).
+1. **Tests:** Phase 7 ke baad 121 database/unit tests aur 92 browser tests ek alag copy pe pass hue (23 December).
 2. **Git:** sab kuch local branch `phases-0-to-4` pe commit hai, aur GitHub pe bhi hai. Har naye commit ke baad push karna yaad rakho.
 3. **Test data:** database mein tests ke nakli accounts aur NGOs hain (`@example.test` email, "Beach Trust ..." naam). Launch se pehle hatane hain. Ek account aur hai jo test ka nahi hai, use mat hatana.
 4. **Login ke extra kaam:** Google login, bot check (Turnstile), password badalna, naam badalna.

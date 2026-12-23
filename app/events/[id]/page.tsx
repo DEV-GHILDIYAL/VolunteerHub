@@ -1,4 +1,4 @@
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, Flag } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,6 +37,15 @@ const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 );
 
+/** For 14 days after the event. */
+const WrongAttendance = ({ event }: { event: Event }) =>
+  event.ends_at <= new Date() &&
+  new Date(event.ends_at.getTime() + 14 * 24 * 3600_000) > new Date() && (
+    <Link href={`/report?event=${event.id}&kind=attendance`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+      My attendance is wrong
+    </Link>
+  );
+
 async function JoinPanel({ event }: { event: Event }) {
   const now = new Date();
   const session = await getSession();
@@ -54,6 +63,7 @@ async function JoinPanel({ event }: { event: Event }) {
               : "The NGO did not record any hours in time. This does not count as being absent."}
           </p>
         )}
+        {place.status === "confirmed" && <WrongAttendance event={event} />}
         {place.status === "pending" && !over && <p>The NGO decides who gets a place. We will email you.</p>}
         {place.status === "waitlisted" && !over && (
           <p>
@@ -115,6 +125,7 @@ async function JoinPanel({ event }: { event: Event }) {
             . The NGO can change its list until {formatMoment(listCloses(event))}.
           </p>
         )}
+        <WrongAttendance event={event} />
         {place.code && place.minutes > 0 && (
           <Link href={`/certificates/${place.code}`} className="flex min-h-14 items-center justify-center rounded-full bg-primary px-6 text-lg font-semibold text-on-primary hover:bg-primary-hover">
             Open your certificate
@@ -156,7 +167,7 @@ async function JoinPanel({ event }: { event: Event }) {
       ) : (
         <>
           <Link
-            href={`/login?event=${event.id}`}
+            href={`/login?next=/events/${event.id}`}
             className="flex min-h-14 items-center justify-center rounded-full bg-primary px-6 text-lg font-semibold text-on-primary hover:bg-primary-hover active:bg-primary-active"
           >
             Log in to join
@@ -219,6 +230,9 @@ export default async function EventPage(props: Props) {
               .
             </li>
           </ul>
+          <Link href={`/report?event=${event.id}`} className="mt-4 inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-4">
+            <Flag className="size-4" aria-hidden="true" /> Report this event
+          </Link>
         </section>
       </EventDetails>
     </div>

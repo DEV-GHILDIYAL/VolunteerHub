@@ -1,0 +1,16 @@
+"use client";
+
+import { Checkbox, Field, Form } from "@/components/form";
+import { then } from "@/lib/auth-client";
+import { deleteMine } from "./actions";
+
+export function DeleteForm() {
+  return (
+    <Form submit="Delete my account for good" onSubmit={then("/goodbye", deleteMine)}>
+      <Field label="Your password" name="password" type="password" autoComplete="current-password" />
+      <Checkbox name="sure" required>
+        I know that this cannot be undone.
+      </Checkbox>
+    </Form>
+  );
+}

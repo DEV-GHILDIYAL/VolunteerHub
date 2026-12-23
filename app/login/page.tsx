@@ -3,16 +3,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice } from "@/components/form";
 import { FormPage } from "@/components/form-page";
-import { isId } from "@/lib/event-server";
+import { safeNext } from "@/lib/report";
 import { getSession } from "@/lib/session";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Log in" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { reset, event } = await searchParams;
-  // Only an event of ours, never an address from the link itself.
-  const next = typeof event === "string" && isId(event) ? `/events/${event}` : "/account";
+  const { reset, next: wanted } = await searchParams;
+  const next = safeNext(wanted);
   if (await getSession()) redirect(next);
   return (
     <FormPage title="Log in">

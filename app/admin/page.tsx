@@ -8,6 +8,7 @@ import { waitingEvents } from "@/lib/event-server";
 import { formatDate, kinds } from "@/lib/ngo";
 import type { Ngo } from "@/lib/ngo-server";
 import { requireAdmin } from "@/lib/session";
+import { Pauses } from "./pauses";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -40,7 +41,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const admin = await requireAdmin();
   const { q } = await searchParams;
   const search = typeof q === "string" ? q.trim().slice(0, 100) : "";
-  const { waiting, others, total, events } = await asUser(admin.id, async (client) => {
+  const { waiting, others, total, events, open, urgent, paused } = await asUser(admin.id, async (client) => {
     // shortcut: 100 rows each, the search finds the rest; add pages when that is not enough
     const list = async (where: string, order: string, values: string[] = []) =>
       (
@@ -56,11 +57,22 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       others: await list("status <> 'submitted' and strpos(lower(legal_name), lower($1)) > 0", "desc", [search]),
       total: count.rows[0]!.total,
       events: await waitingEvents(client),
+      ...(await client.query<{ open: number; urgent: number }>("select count(*)::int as open, count(*) filter (where urgent)::int as urgent from public.all_reports(true)")).rows[0]!,
+      paused: (await client.query<{ what: string }>("select what from public.pauses")).rows.map(({ what }) => what),
     };
   });
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="text-3xl sm:text-4xl">Admin</h1>
+      <p className="mt-3 flex flex-wrap gap-x-6">
+        <Link href="/admin/reports" className="inline-flex min-h-11 items-center text-lg font-medium underline underline-offset-4">
+          Open reports: {open}
+          {urgent > 0 && <span className="ml-2 rounded-full bg-error-tint px-3 py-0.5 font-semibold text-error">{urgent} urgent</span>}
+        </Link>
+        <Link href="/admin/log" className="inline-flex min-h-11 items-center text-lg font-medium underline underline-offset-4">
+          What happened lately
+        </Link>
+      </p>
       <h2 className="mt-10 text-2xl">Events waiting for a check</h2>
       {events.length ? (
         <div className="mt-4">
@@ -84,6 +96,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <button className={textButton}>Search</button>
       </form>
       {others.length ? <List rows={others} /> : <p className="mt-4 text-muted">{search ? "No NGO has this in its name." : "There are none yet."}</p>}
+      <h2 className="mt-10 text-2xl">Pause parts of the site</h2>
+      <p className="mt-2 max-w-prose text-muted">For an attack or a serious mistake. People see that it is paused. Everything else keeps working, also leaving an event.</p>
+      <Pauses paused={paused} />
     </div>
   );
 }

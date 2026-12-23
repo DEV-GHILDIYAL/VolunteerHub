@@ -17,7 +17,8 @@ const sections = [
     title: "What we store when you log in",
     points: [
       "Your internet address and browser type, to protect your account and stop abuse.",
-      "One cookie that keeps you logged in for up to 7 days. We use no advertising or tracking cookies.",
+      "One cookie that keeps you logged in for up to 7 days. We use no advertising or tracking cookies. When a login ends, we delete its address and browser type.",
+      "If you never confirm your email, we delete the sign-up after 30 days.",
     ],
   },
   {
@@ -27,7 +28,7 @@ const sections = [
       "Your name, role and phone number, and the name and email of the person who handles complaints.",
       "Only you and our admins can open the files. We record each time someone opens one.",
       "Never upload an Aadhaar card. If we find one, we delete it.",
-      "Files of an application that is never sent can be deleted after 30 days.",
+      "Files of an application that is never sent are deleted after 30 days, and files of a rejected NGO after 90 days.",
     ],
   },
   {
@@ -57,6 +58,13 @@ const sections = [
     ],
   },
   {
+    title: "What we store when you report something",
+    points: [
+      "What you wrote, what it is about, and that it was you. Only our admins see this. We do not tell the NGO or the volunteer who reported them.",
+      "Our answer. A report stays after you delete your account, but without your name.",
+    ],
+  },
+  {
     title: "Who sees it",
     points: [
       "We do not sell your details or use them for advertising.",
@@ -67,7 +75,11 @@ const sections = [
   {
     title: "Your choices",
     points: [
-      "You can ask for a copy of your data, a correction, or for your account to be deleted.",
+      "You can download a copy of your data and delete your account yourself, on your account page.",
+      "When you delete your account, your name, contacts, hours, certificates and feedback go at once. Copies in our backups go when the backups do.",
+      "If there is an open report about you, it keeps your name until an admin has answered it. If your NGO is suspended, we keep its name and registration number.",
+      "If you ran an NGO that held events, its name and the titles of those events stay, because other people’s certificates show them. Everything about you goes.",
+      "To correct something you cannot change yourself, send us a report.",
       "The name and contact details of the person who handles these requests will be here before launch.",
     ],
   },

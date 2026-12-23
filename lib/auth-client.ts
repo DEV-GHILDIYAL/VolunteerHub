@@ -15,6 +15,8 @@ const messages: Record<string, string> = {
   BAD_NAME: "Enter your name, up to 80 characters.",
   BAD_BIRTH_DATE: "Enter your real date of birth.",
   UNDER_18: "You must be 18 or older to create an account. We have not saved your details.",
+  ACCOUNT_SUSPENDED: "This account is suspended after a report. The email we sent you says more.",
+  PAUSED: "We cannot take new accounts right now. Try again tomorrow.",
   TERMS_REQUIRED: "Tick the box to accept the terms and privacy notice.",
 };
 
