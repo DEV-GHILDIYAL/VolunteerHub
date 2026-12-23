@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Notice } from "@/components/form";
 import { FormPage } from "@/components/form-page";
-import { safeNext } from "@/lib/report";
+import { safeNext, withNext } from "@/lib/report";
 import { getSession } from "@/lib/session";
 import { LoginForm } from "./login-form";
 
@@ -14,12 +14,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = safeNext(wanted);
   if (await getSession()) redirect(next);
   return (
-    <FormPage title="Log in">
+    <FormPage title="Log in" intro={next === "/account" ? undefined : "Log in to go on. Then you come back to the page you wanted."}>
       {reset && <Notice kind="success">Your new password is saved. Log in with it.</Notice>}
       <LoginForm next={next} />
       <p>
         New here?{" "}
-        <Link href="/sign-up" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+        <Link href={withNext("/sign-up", next)} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
           Create your account
         </Link>
       </p>

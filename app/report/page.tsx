@@ -4,7 +4,7 @@ import { FormPage } from "@/components/form-page";
 import { asUser } from "@/lib/db";
 import { isId, publicEvent, publicNgo } from "@/lib/event-server";
 import { formatDate } from "@/lib/ngo";
-import { reportKinds, type ReportKind } from "@/lib/report";
+import { reportKinds, safeNext, withNext, type ReportKind } from "@/lib/report";
 import { getSession } from "@/lib/session";
 import { myPlace } from "@/lib/volunteer-server";
 import { ReportForm } from "./form";
@@ -25,6 +25,8 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
     (volunteer && "a volunteer at your event") ||
     undefined;
   const target = event && about ? { event } : ngo && about ? { ngo } : volunteer ? { volunteer } : {};
+  const attendance = query.kind === "attendance" && Boolean(target.event);
+  const asked = Object.entries(target).map(([what, id]) => `?${what}=${id}${attendance ? "&kind=attendance" : ""}`)[0] ?? "";
   // Each only where it can be true.
   const kinds = (Object.keys(reportKinds) as ReportKind[]).filter(
     (kind) => (kind !== "attendance" || target.event) && (kind !== "fake" || !target.volunteer),
@@ -53,10 +55,10 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
       {!about && <p className="text-lg text-muted">To report an event or an NGO, you can also use the link on its own page. Then we know at once which one you mean.</p>}
       <p>Only our admins read this. We do not tell anyone that it came from you.</p>
       {user ? (
-        <ReportForm target={target} kinds={kinds} chosen={query.kind === "attendance" && target.event ? "attendance" : undefined} />
+        <ReportForm target={target} kinds={kinds} chosen={attendance ? "attendance" : undefined} />
       ) : (
         <Link
-          href={`/login?next=${encodeURIComponent(target.event ? `/report?event=${event}` : target.ngo ? `/report?ngo=${ngo}` : "/report")}`}
+          href={withNext("/login", safeNext(`/report${asked}`))}
           className="flex min-h-14 items-center justify-center rounded-full bg-primary px-6 text-lg font-semibold text-on-primary hover:bg-primary-hover"
         >
           Log in to report

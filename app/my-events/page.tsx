@@ -78,7 +78,7 @@ export default async function MyEventsPage() {
       )}
       {rest.length > 0 && (
         <section className="mt-12">
-          <h2 className="text-2xl tracking-tight">Earlier and left</h2>
+          <h2 className="text-2xl tracking-tight">Past events, and events you left</h2>
           <Rows events={rest} />
         </section>
       )}

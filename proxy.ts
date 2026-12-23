@@ -18,6 +18,10 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
   headers.set("Content-Security-Policy", csp);
+  // The page someone wanted, for the way back after a login. Always set, so a visitor cannot send their own.
+  const query = new URLSearchParams(request.nextUrl.search);
+  query.delete("_rsc");
+  headers.set("x-path", request.nextUrl.pathname + (query.size ? `?${query}` : ""));
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
   return response;

@@ -2,8 +2,9 @@
 
 import { Field, Form } from "@/components/form";
 import { leaveTo, post } from "@/lib/auth-client";
+import { withNext } from "@/lib/report";
 
-export function ConfirmForm({ token }: { token: string }) {
+export function ConfirmForm({ token, next }: { token: string; next: string }) {
   return (
     <Form
       submit="Confirm and log in"
@@ -14,7 +15,7 @@ export function ConfirmForm({ token }: { token: string }) {
         }
         if (!result.data) return result.error;
         // Already confirmed earlier, and now protected by a second step.
-        leaveTo(result.data.twoFactorRedirect ? "/login" : "/account");
+        leaveTo(result.data.twoFactorRedirect ? withNext("/login", next) : next);
       }}
     >
       <Field label="Password" name="password" type="password" autoComplete="current-password" />

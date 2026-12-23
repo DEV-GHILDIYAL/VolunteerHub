@@ -44,6 +44,18 @@ Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
 | 9. Pilot | Baaki |
 | 10. Public launch | Baaki |
 
+### Simulation: 3 rounds (23 December)
+
+Agents ne ek alag copy pe site todi (breakers) aur alag-alag log banke use ki (student, maa, recruiter, NGO coordinator). Phir research, plan, fix, aur dobara test. Badlav `0012_simulation_fixes.sql` aur `0013_second_round.sql` mein hain.
+
+- **Attendance:** internet jaye ya do phone ek saath likhein, kuch gum nahi hota. Ek banda do NGO ki list mein ho toh baaki logon ke hours nahi rukte. Chalta event jaldi khatam ho sakta hai, aur sabko email jata hai.
+- **Naya NGO:** badlav admin ke check tak alag rukta hai, purana event online rehta hai. NGO tab tak "naya" hai jab tak uske 3 approved events sach mein ho na jayein aur kisi ki attendance na lage. Pehle 3 event approve karake cancel karna kaafi tha.
+- **Volunteer:** login ke baad usi event pe wapas, state ya purane naam (Panjim, Bangalore) se search, calendar file, WhatsApp share, event chhodne ka email.
+- **Bharosa:** feedback se naam nahi pata chalta, certificate pe QR aur NGO ke links, NGO page pe past events, galat phone number mana.
+- Event ab 20 ghante se lamba nahi ho sakta, taaki attendance ka time ek hi din ka matlab de.
+- **Jaan boojh ke chhoda:** NGO ke helper logins, Excel download, sab volunteers ko message, haan bolne ke baad wapas lena, photos. Account delete hone pe NGO shayad pehchan le ki kaunsa feedback uska tha (6 se zyada jawab chahiye).
+- Round 3 ke fixes tests se check hue hain, par unpe chautha breaker round nahi hua.
+
 ### Phase 7 kaise chalta hai
 
 - Sab `db/migrations/0011_safety.sql` mein hai. Report admin ko turant email hoti hai; child safety, harassment aur unsafe sabse upar aate hain. NGO ya volunteer ko kabhi nahi bataya jata ki report hui ya kisne ki.
@@ -176,7 +188,7 @@ Images `public` folder mein rakho aur Next.js ka `Image` component use karo. Doo
 **Design karte waqt inhe mat chhedna:** `db`, `proxy.ts`, `app/api`, `lib` (email ke colours chhod ke), aur `actions` wali files. Inme security hai.
 
 - `proxy.ts` ke security rule ki wajah se JSX mein `style={...}` kaam nahi karega. Tailwind classes use karo. Bahar ke scripts, fonts aur images bhi band hain.
-- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0012_...sql` mein jayega.
+- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0014_...sql` mein jayega.
 - Look badalne pe kuch browser tests ka text ya jagah badalni padegi, jaise paudhe wala test. Security ke tests mat hatana.
 
 ### Security mein kya laga hai
@@ -184,7 +196,7 @@ Images `public` folder mein rakho aur Next.js ka `Image` component use karo. Doo
 - Database khud har user ka data alag rakhta hai (Row Level Security).
 - 10 galat password pe login 15 minute band. Ek address se bahut zyada login requests bhi rukti hain.
 - Admin area two-factor ke bina nahi khulta. Koi website se khud ko admin nahi bana sakta.
-- NGO ke documents private hain. Naye NGO ke pehle 3 events admin check karta hai.
+- NGO ke documents private hain. Naye NGO ke events admin check karta hai, jab tak 3 sach mein ho na jayein.
 - Phase 3 ke review mein 7 kamiyan mili thi. 6 theek ki gayi; saatvi (kai accounts milke upload rok sakte hain) kam hui hai, khatam nahi.
 
 ### Hosting ka plan
@@ -193,7 +205,7 @@ AWS Mumbai mein ek chhota server, private subnet mein, Docker ke saath, Cloudfla
 
 ## Abhi adhura kya hai
 
-1. **Tests:** Phase 7 ke baad 121 database/unit tests aur 92 browser tests ek alag copy pe pass hue (23 December).
+1. **Tests:** Simulation ke baad 153 database/unit tests aur 138 browser tests ek alag copy pe pass hue (23 December).
 2. **Git:** sab kuch local branch `phases-0-to-4` pe commit hai, aur GitHub pe bhi hai. Har naye commit ke baad push karna yaad rakho.
 3. **Test data:** database mein tests ke nakli accounts aur NGOs hain (`@example.test` email, "Beach Trust ..." naam). Launch se pehle hatane hain. Ek account aur hai jo test ka nahi hai, use mat hatana.
 4. **Login ke extra kaam:** Google login, bot check (Turnstile), password badalna, naam badalna.

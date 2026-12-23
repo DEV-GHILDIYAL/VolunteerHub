@@ -2,6 +2,7 @@
 
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useId, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { loggedOut } from "@/lib/logged-out";
 
 const noChange = () => () => {};
 const button = "inline-flex min-h-12 items-center justify-center rounded-lg px-6 text-lg font-medium";
@@ -53,7 +54,16 @@ export function Form({ submit, quiet, onSubmit, children }: FormProps) {
       }}
     >
       {children}
-      {error && <Notice kind="error">{error}</Notice>}
+      {error && (
+        <Notice kind="error">
+          {error}
+          {error === loggedOut && (
+            <a href="/login" target="_blank" className="flex min-h-11 items-center underline underline-offset-4">
+              Log in in a new tab
+            </a>
+          )}
+        </Notice>
+      )}
       <button
         disabled={!ready}
         aria-disabled={busy}

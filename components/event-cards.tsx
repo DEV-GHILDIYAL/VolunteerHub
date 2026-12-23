@@ -2,15 +2,15 @@ import Link from "next/link";
 import { dateBlock, formatTimes, placesLeft } from "@/lib/event";
 import type { EventSummary } from "@/lib/event-server";
 
-export function EventCards({ events }: { events: (EventSummary & { why?: string })[] }) {
+export function EventCards({ events, three }: { events: (EventSummary & { why?: string })[]; three?: boolean }) {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
+    <ul className={`grid gap-4 sm:grid-cols-2 ${three ? "lg:grid-cols-3" : ""}`}>
       {events.map((event) => {
         const [day, month] = dateBlock(event.starts_at);
         return (
           <li key={event.id} className="relative flex min-w-0 flex-col rounded-3xl bg-surface p-6 hover:bg-subtle">
-            <div className="flex items-start justify-between gap-4">
-              <p className="text-6xl leading-none font-bold tracking-tighter">
+            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <p className="text-6xl leading-none whitespace-nowrap font-bold tracking-tighter">
                 {day} <span className="text-xl font-semibold tracking-tight">{month}</span>
               </p>
               <span className="rounded-full bg-primary-tint px-3 py-1 text-sm font-semibold">{event.cause}</span>

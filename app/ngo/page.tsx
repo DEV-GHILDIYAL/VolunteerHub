@@ -5,15 +5,17 @@ import { FormPage } from "@/components/form-page";
 import { NgoStatus } from "@/components/ngo-status";
 import { formatDate } from "@/lib/ngo";
 import { isOpen, myNgo, type Ngo } from "@/lib/ngo-server";
-import { requireUser } from "@/lib/session";
+import { getSession } from "@/lib/session";
 import { Reopen, SendApplication } from "./forms";
 
 export const metadata: Metadata = { title: "Your NGO" };
 
 const needs = [
   "The registration certificate, trust deed or certificate of incorporation",
+  "The registration number, date and state, as on the certificate",
   "A letter on the NGO’s letterhead that lets you represent it, signed by a different office bearer",
   "The name and email of someone who will answer complaints",
+  "Files as PDF, JPG or PNG, up to 5 MB each",
 ];
 
 const next: Record<Ngo["status"], string> = {
@@ -26,8 +28,9 @@ const next: Record<Ngo["status"], string> = {
 };
 
 export default async function NgoPage() {
-  const user = await requireUser();
-  const mine = await myNgo(user.id);
+  // Anyone can read what is needed before they make an account.
+  const session = await getSession();
+  const mine = session ? await myNgo(session.user.id) : undefined;
 
   if (!mine) {
     return (
@@ -40,11 +43,19 @@ export default async function NgoPage() {
         </ul>
         <p className="font-medium">Never upload an Aadhaar card. We do not need it.</p>
         <Link
-          href="/ngo/details"
+          href={session ? "/ngo/details" : "/sign-up?next=/ngo"}
           className="flex min-h-12 items-center justify-center rounded-lg bg-primary px-6 text-lg font-medium text-on-primary hover:bg-primary-hover active:bg-primary-active"
         >
-          Start the application
+          {session ? "Start the application" : "Create an account and start"}
         </Link>
+        {!session && (
+          <p>
+            Already have an account?{" "}
+            <Link href="/login?next=/ngo" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+              Log in
+            </Link>
+          </p>
+        )}
       </FormPage>
     );
   }
@@ -113,7 +124,7 @@ export default async function NgoPage() {
         <Reopen label={expired ? "Renew the approval" : "Change the details"}>
           {expired
             ? "Check that everything is still right, then send it again."
-            : "We check an NGO again after a change. Until that is done, it cannot post events and visitors cannot see its events."}
+            : "We check an NGO again after a change. Until that is done, visitors cannot see its events, volunteers are told not to go, and attendance lists are closed. Do this only when you have no event in the next days."}
         </Reopen>
       )}
     </FormPage>

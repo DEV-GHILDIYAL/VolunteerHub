@@ -22,7 +22,7 @@ export function LoginForm({ next }: { next: string }) {
             return (
               <>
                 <p>{result.error}</p>
-                <ResendConfirmation email={email} />
+                <ResendConfirmation email={email} next={next} />
               </>
             );
           }

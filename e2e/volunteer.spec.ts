@@ -8,7 +8,7 @@ async function publishedEvent(ngoEmail: string, title: string, city: string, cap
     `insert into public.events (ngo_id, title, cause, description, work, starts_at, ends_at, closes_at, mode, venue, city, state, pin,
        capacity, join_type, minimum_age, risks, first_aid, women_facilities, languages, status, approved_at, published_at)
      select n.id, $2, 'Environment', repeat('Plastic on the beach. ', 5), repeat('Pick up plastic. ', 5), $3::timestamptz, $3::timestamptz + interval '3 hours',
-       $3::timestamptz - interval '2 hours', 'in_person', 'Miramar circle', $4, 'Goa', '403001', $5, $6, 18, 'Sun', 'Ravi has the kit', 'Public toilet',
+       $3::timestamptz - interval '2 hours', 'in_person', 'Miramar circle & market #4', $4, 'Goa', '403001', $5, $6, 18, 'Sun', 'Ravi has the kit', 'Public toilet',
        '{Hindi}', 'published', now(), now()
      from public.ngos n join auth."user" u on u.id = n.owner_id where u.email = $1 returning id`,
     [ngoEmail, title, `${india(72)}:00+05:30`, city, capacity, joinType],
@@ -36,6 +36,8 @@ test("volunteers join, wait in line and move up when someone leaves", async ({ p
 
   await page.goto(`/events/${eventId}`);
   await expect(page.getByRole("heading", { name: "1 place left" })).toBeVisible();
+  const map = await page.getByRole("link", { name: "Find it in Google Maps" }).getAttribute("href");
+  expect(new URL(map!).searchParams.get("query")).toBe(`Miramar circle & market #4, ${city}, Goa 403001`);
   await looksRight(page);
   await page.getByRole("link", { name: "Log in to join" }).click();
   await page.getByLabel("Email").fill(first);
@@ -64,6 +66,7 @@ test("volunteers join, wait in line and move up when someone leaves", async ({ p
   await page.getByRole("button", { name: "I can’t make it" }).click();
   await page.getByRole("button", { name: "Yes, take me off" }).click();
   await expect(page.getByRole("heading", { name: "Full, waiting list open" })).toBeVisible();
+  await expect(page.getByText("You left this event.")).toBeVisible();
 
   await linkFor(request, second, "You have a place now");
   await other.reload();
@@ -77,7 +80,7 @@ test("volunteers join, wait in line and move up when someone leaves", async ({ p
   await looksRight(other);
   await other.getByRole("button", { name: "I can’t make it" }).click();
   await other.getByRole("button", { name: "Yes, take me off" }).click();
-  await expect(other.getByText("You left")).toBeVisible();
+  await expect(other.getByText("You left", { exact: true })).toBeVisible();
   await secondContext.close();
 });
 
@@ -125,7 +128,20 @@ test("a person says what they like and gets events picked for them", async ({ pa
   await page.getByLabel("City or town").fill(`panaji ${id}`);
   await page.getByLabel("State").selectOption("Goa");
   await page.getByRole("checkbox", { name: "Environment" }).check();
+  // Online events of other tests would fit just as well.
+  await page.getByLabel("In person or online").selectOption("In person");
+  // One of the three contacts alone is not lost without a word.
+  await page.getByLabel("Your phone number").fill("98765 00000");
+  await page.getByRole("button", { name: "Save and see events" }).click();
+  await expect(page.getByText("Emergency contact’s name is missing.")).toBeVisible();
+  await page.getByLabel("Emergency contact’s name").fill("Meena Rao");
+  await page.getByLabel("Emergency contact’s phone number").fill("98765 00001");
   await page.getByRole("button", { name: "Save and see events" }).click();
   await expect(page.getByText(`Matches Environment, in Panaji ${id}`)).toBeVisible();
+  await looksRight(page);
+  await page.goto("/account/volunteer");
+  await expect(page.getByLabel("City or town")).toHaveValue(`panaji ${id}`);
+  await expect(page.getByLabel("Your phone number")).toHaveValue("9876500000");
+  await expect(page.getByLabel("Emergency contact’s name")).toHaveValue("Meena Rao");
   await looksRight(page);
 });

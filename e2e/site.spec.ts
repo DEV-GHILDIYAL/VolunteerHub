@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-for (const path of ["/", "/events", "/events?cause=Health&city=x&mode=online&from=2027-01-01&page=2", "/no-such-page", "/sign-up", "/login", "/login?reset=1", "/confirm-email?token=x", "/forgot-password", "/reset-password?token=x", "/terms", "/privacy", "/certificates", "/certificates?code=x", "/report", "/goodbye"]) {
+for (const path of ["/", "/events", "/events?cause=Health&city=x&mode=online&from=2027-01-01&page=2", "/no-such-page", "/sign-up", "/login", "/login?reset=1", "/confirm-email?token=x", "/forgot-password", "/reset-password?token=x", "/terms", "/privacy", "/certificates", "/certificates?code=x", "/report", "/goodbye", "/ngo", "/login?next=/ngo", "/sign-up?next=/ngo"]) {
   test(`${path} is accessible, fits the screen and has no script errors`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -18,6 +18,17 @@ for (const path of ["/", "/events", "/events?cause=Health&city=x&mode=online&fro
     expect(errors).toEqual([]);
   });
 }
+
+test("the home page shows the next events, or no empty section", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("#events");
+  if (!(await section.count())) return;
+  await expect(section.getByRole("heading", { name: "Coming up" })).toBeVisible();
+  const cards = section.getByRole("listitem");
+  expect(await cards.count()).toBeLessThanOrEqual(3);
+  await section.getByRole("link", { name: "See all events" }).click();
+  await expect(page).toHaveURL("/events");
+});
 
 test("header links lead to their sections", async ({ page }) => {
   await page.goto("/no-such-page");

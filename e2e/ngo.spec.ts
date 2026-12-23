@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { clearLimit, linkFor, logIn, logInAdmin, looksRight, origin, password, script, signUp, signUpAdmin } from "./helpers";
+import { clearLimit, linkFor, logIn, logInAdmin, looksRight, newEmail, origin, password, script, signUp, signUpAdmin, verifiedNgo } from "./helpers";
 
 const pdf = { name: "certificate.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7 test") };
 
@@ -107,6 +107,45 @@ test("an NGO applies, an admin asks for a change and then approves it", async ({
   await looksRight(page);
   await script("remove", adminAccount.email);
   await context.close();
+});
+
+test("a visitor reads what an NGO needs, signs up and goes on from there", async ({ page, request }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await page.getByRole("link", { name: "Register your NGO" }).click();
+  await expect(page).toHaveURL("/ngo");
+  await expect(page.getByText("signed by a different office bearer")).toBeVisible();
+  await expect(page.getByText("PDF, JPG or PNG, up to 5 MB each")).toBeVisible();
+  await looksRight(page);
+  await page.getByRole("link", { name: "Create an account and start" }).click();
+  await expect(page.getByText("After that you continue with your NGO.")).toBeVisible();
+  await page.getByLabel("Full name").fill("Asha Rao");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Date of birth").fill("1995-04-12");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
+  await page.goto(await linkFor(request, email, "Confirm your email"));
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Confirm and log in" }).click();
+  await expect(page).toHaveURL("/ngo");
+  await expect(page.getByRole("link", { name: "Start the application" })).toBeVisible();
+});
+
+test("someone who runs an NGO finds it in the menu and on their account", async ({ page, request }) => {
+  const email = await signUp(request);
+  await verifiedNgo(email, "Beach Trust Menu");
+  await logIn(page, email);
+  await expect(page).toHaveURL("/account");
+  await expect(page.getByText("Beach Trust Menu")).toBeVisible();
+  await looksRight(page);
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link", { name: "Safety" })).toHaveCount(0);
+  await menu.getByRole("link", { name: "Your NGO" }).click();
+  await expect(page).toHaveURL("/ngo/events");
+  await page.goto("/ngo");
+  await expect(page.getByText("volunteers are told not to go")).toBeVisible();
 });
 
 test("a stranger cannot open a file, and uploads need a login from our own site", async ({ page, request, playwright }) => {

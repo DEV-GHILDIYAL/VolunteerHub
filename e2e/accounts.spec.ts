@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { randomInt } from "node:crypto";
-import { linkFor, logIn, newEmail, origin, password, person, script, signUp, totp } from "./helpers";
+import { linkFor, logIn, looksRight, newEmail, origin, password, person, script, signUp, sql, totp, verifiedNgo } from "./helpers";
 
 test("sign up, confirm the email, log in and log out", async ({ page, request }) => {
   const email = newEmail();
@@ -33,6 +33,60 @@ test("sign up, confirm the email, log in and log out", async ({ page, request })
   await expect(page).toHaveURL("/login");
 });
 
+test("someone who signs up from an event comes back to it, also in another browser", async ({ page, browser, request }) => {
+  test.setTimeout(90_000);
+  const [ngo, email] = [await signUp(request), newEmail()];
+  await verifiedNgo(ngo, "Beach Trust");
+  const [event] = await sql(
+    `insert into public.events (ngo_id, title, cause, description, work, starts_at, ends_at, closes_at, mode, capacity, join_type, minimum_age, languages, status, approved_at, published_at)
+     select n.id, 'Read stories online', 'Education', repeat('Stories for children. ', 5), repeat('Read a story aloud. ', 5), now() + interval '72 hours', now() + interval '75 hours', now() + interval '70 hours',
+       'online', 10, 'instant', 18, '{}', 'published', now(), now()
+     from public.ngos n join auth."user" u on u.id = n.owner_id where u.email = $1 returning id`,
+    [ngo],
+  );
+  await sql("insert into public.event_private values ($1, 'Ravi Naik', '+919876543210', 'https://meet.example.org')", [event.id]);
+
+  await page.goto(`/events/${event.id}`);
+  await page.getByRole("main").getByRole("link", { name: "Create your account" }).click();
+  await expect(page.getByText("After that you come back to the event.")).toBeVisible();
+  await looksRight(page);
+  await page.getByLabel("Full name").fill("Asha Rao");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Date of birth").fill("1995-04-12");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Check your inbox")).toBeVisible();
+
+  const context = await browser.newContext({ viewport: page.viewportSize() });
+  const other = await context.newPage();
+  await other.goto(await linkFor(request, email, "Confirm your email"));
+  await other.getByLabel("Password", { exact: true }).fill(password);
+  await other.getByRole("button", { name: "Confirm and log in" }).click();
+  await expect(other).toHaveURL(`/events/${event.id}`);
+  await expect(other.getByRole("button", { name: "Join this event" })).toBeVisible();
+  await context.close();
+});
+
+test("nobody can put another address in the confirmation email", async ({ request }) => {
+  for (const callbackURL of ["/x", "/events/../x", "/account"]) {
+    const email = newEmail();
+    await request.post("/api/auth/sign-up/email", { data: { ...person(email), callbackURL } });
+    expect(await linkFor(request, email, "Confirm your email")).not.toMatch(/next|x$/);
+  }
+  // Another website is refused before anything is saved or sent.
+  for (const callbackURL of ["https://evil.example", "//evil.example"]) {
+    const refused = await request.post("/api/auth/sign-up/email", { data: { ...person(newEmail()), callbackURL } });
+    expect(refused.status()).toBe(403);
+  }
+  // "Send the link again" keeps the page too.
+  const email = newEmail();
+  await request.post("/api/auth/sign-up/email", { data: person(email) });
+  expect(await linkFor(request, email, "Confirm your email")).not.toContain("next");
+  await request.post("/api/auth/send-verification-email", { data: { email, callbackURL: "/ngo" } });
+  await expect.poll(() => linkFor(request, email, "Confirm your email")).toContain("&next=%2Fngo");
+});
+
 test("an admin needs two-factor login", async ({ page, request }) => {
   test.slow();
   const email = await signUp(request);
@@ -55,13 +109,13 @@ test("an admin needs two-factor login", async ({ page, request }) => {
 
   await script("add", email);
   await page.goto("/admin");
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL("/login?next=%2Fadmin");
 
   // The password alone must not open anything.
   await logIn(page, email);
   await expect(page.getByLabel("6-digit code")).toBeVisible();
   await page.goto("/admin");
-  await expect(page).toHaveURL("/login");
+  await expect(page).toHaveURL("/login?next=%2Fadmin");
 
   await logIn(page, email);
   await page.getByLabel("6-digit code").fill(totp(key));

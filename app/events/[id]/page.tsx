@@ -6,11 +6,13 @@ import type { ReactNode } from "react";
 import { EventDetails } from "@/components/event-details";
 import { Facts } from "@/components/facts";
 import { LeaveButton } from "@/components/leave-button";
+import { Share } from "@/components/share";
 import { Standing } from "@/components/standing";
 import { dateBlock, formatMoment, formatTimes, placesLeft } from "@/lib/event";
-import { isId, publicEvent, type Event } from "@/lib/event-server";
+import { isId, myEvent, publicEvent, type Event } from "@/lib/event-server";
 import { formatHours, listCloses } from "@/lib/hours";
 import { getSession } from "@/lib/session";
+import { sharePicture } from "@/lib/share";
 import { isActive } from "@/lib/volunteer";
 import { myContacts, myPlace } from "@/lib/volunteer-server";
 import { FeedbackForm } from "./feedback";
@@ -25,9 +27,21 @@ async function load({ params }: Props) {
   return event;
 }
 
+/** "Sat 26 Dec, 8:00 am to 11:00 am, Panaji" */
+function inShort({ starts_at, ends_at, city }: Event) {
+  const [weekday, ...times] = formatTimes(starts_at, ends_at).split(", ");
+  return `${weekday} ${dateBlock(starts_at).join(" ")}, ${times.join(", ")}, ${city ?? "Online"}`;
+}
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const event = await load(props);
-  return { title: event.title, description: `${event.city ?? "Online"}, by ${event.ngo_name}` };
+  // No number of places: apps keep a preview for a long time.
+  const description = `${inShort(event)}. By ${event.ngo_name}.`;
+  return {
+    title: event.title,
+    description,
+    openGraph: { siteName: "VolunteerHub", type: "website", title: event.title, description, url: `/events/${event.id}`, images: [sharePicture] },
+  };
 }
 
 const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
@@ -52,19 +66,31 @@ async function JoinPanel({ event }: { event: Event }) {
   const place = session ? await myPlace(session.user.id, event.id) : undefined;
   const over = event.ends_at <= now;
 
-  if (place && isActive(place.status)) {
+  if (session && (await myEvent(session.user.id, event.id))) {
+    return (
+      <Panel title="This is your event">
+        {event.closes_at > now && <p>Visitors see the button to join here.</p>}
+        <Link href={`/ngo/events/${event.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+          Go to your page of this event
+        </Link>
+      </Panel>
+    );
+  }
+
+  if (session && place && isActive(place.status)) {
+    const contacts = place.status === "confirmed" && event.mode === "in_person" && !over ? await myContacts(session.user.id) : undefined;
     return (
       <Panel title="You and this event">
         <Standing event={place} />
         {place.status === "confirmed" && over && (
           <p>
             {listCloses(event) > now
-              ? "The NGO has not recorded your hours yet. We will email you when it does."
+              ? `Thank you for coming. The NGO can record your hours until ${formatMoment(listCloses(event))}. We will email you.`
               : "The NGO did not record any hours in time. This does not count as being absent."}
           </p>
         )}
         {place.status === "confirmed" && <WrongAttendance event={event} />}
-        {place.status === "pending" && !over && <p>The NGO decides who gets a place. We will email you.</p>}
+        {place.status === "pending" && !over && <p>The NGO decides who gets a place. We will email you. If it has not answered when the event starts, you have no place.</p>}
         {place.status === "waitlisted" && !over && (
           <p>
             {event.join_type === "instant"
@@ -97,6 +123,19 @@ async function JoinPanel({ event }: { event: Event }) {
             ]}
           />
         )}
+        {place.status === "confirmed" && event.starts_at > now && (
+          <a href={`/events/${event.id}/calendar`} download className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+            Add to your calendar
+          </a>
+        )}
+        {contacts && (
+          <p>
+            The NGO can call you on {contacts.phone}.{" "}
+            <Link href="/account/volunteer" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+              Change the number
+            </Link>
+          </p>
+        )}
         {event.starts_at > now && <LeaveButton id={event.id} confirmed={place.status === "confirmed"} />}
       </Panel>
     );
@@ -109,7 +148,9 @@ async function JoinPanel({ event }: { event: Event }) {
         {place.status === "attended" ? (
           <p>
             <span className="block text-5xl leading-none font-bold tracking-tighter">{formatHours(place.minutes)}</span>
-            {place.minutes ? "counted for you." : "Less than 30 minutes inside the event’s time does not count, and one day gives 6 hours at most."}
+            {place.minutes
+              ? "counted for you. Full quarter hours count, and one day gives 6 hours at most."
+              : "Less than 30 minutes inside the event’s time does not count, and one day gives 6 hours at most."}
           </p>
         ) : (
           <p>
@@ -157,6 +198,7 @@ async function JoinPanel({ event }: { event: Event }) {
   const approval = event.join_type === "approval";
   return (
     <Panel title={placesLeft(event)}>
+      {place?.status === "withdrawn" && <p className="font-medium">You left this event.</p>}
       {approval && <p>The NGO reads each request and decides who gets a place.</p>}
       {session ? (
         <JoinForm
@@ -172,9 +214,11 @@ async function JoinPanel({ event }: { event: Event }) {
           >
             Log in to join
           </Link>
+          <p>You get the coordinator’s name and phone number once your place is confirmed.</p>
+          {event.mode === "in_person" && <p>To join, you need your phone number and one person we can name to the NGO for an emergency.</p>}
           <p>
             New here?{" "}
-            <Link href="/sign-up" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+            <Link href={`/sign-up?next=/events/${event.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
               Create your account
             </Link>
           </p>
@@ -216,6 +260,9 @@ export default async function EventPage(props: Props) {
         </section>
       )}
       <EventDetails event={event} panel={event.status === "published" && <JoinPanel event={event} />}>
+        {event.status === "published" && event.starts_at > new Date() && (
+          <Share text={`${event.title}\n${inShort(event)}\nBy ${event.ngo_name}`} url={`${process.env.SITE_URL}/events/${event.id}`} />
+        )}
         <section className="border-t border-line pt-8">
           <h2 className="text-2xl">Before you go</h2>
           <ul className="mt-2 max-w-prose list-disc space-y-2 pl-5">

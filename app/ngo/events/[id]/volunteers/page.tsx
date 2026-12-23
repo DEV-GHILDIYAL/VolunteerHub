@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { myEvent } from "@/lib/event-server";
-import { listOpens } from "@/lib/hours";
+import { listCloses, listOpens } from "@/lib/hours";
 import { requireUser } from "@/lib/session";
 import { volunteersOf, type Volunteer } from "@/lib/volunteer-server";
 import { Decide } from "./decide";
 
 export const metadata: Metadata = { title: "Volunteers" };
 
+const link = "inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4";
 const call = (number: string) => (
   <a href={`tel:${number}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
     {number}
@@ -63,11 +64,18 @@ export default async function VolunteersPage({ params }: PageProps<"/ngo/events/
       <p className="mt-1 max-w-prose text-muted">
         Use phone numbers only for this event. They disappear from this page 7 days after it.
       </p>
-      {event.status === "published" && listOpens(event) <= new Date() && (
-        <Link href={`/ngo/events/${event.id}/attendance`} className="mt-3 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
-          Attendance list
-        </Link>
-      )}
+      <p className="mt-3 flex flex-wrap gap-x-6">
+        {event.status === "published" && listOpens(event) <= new Date() && (
+          <Link href={`/ngo/events/${event.id}/attendance`} className={link}>
+            Attendance list
+          </Link>
+        )}
+        {event.status === "published" && event.confirmed_count > 0 && listCloses(event) > new Date() && (
+          <Link href={`/ngo/events/${event.id}/print`} className={link}>
+            Print a list of names
+          </Link>
+        )}
+      </p>
       {!people.length && <p className="mt-10 rounded-3xl bg-surface px-6 py-12 text-lg">Nobody has joined yet.</p>}
       <People title="Waiting for your answer" people={group("pending")} open={open} />
       <People title="Confirmed" people={[...group("confirmed"), ...group("attended"), ...group("no_show")]} open={open} />

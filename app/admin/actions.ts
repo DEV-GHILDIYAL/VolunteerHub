@@ -1,14 +1,16 @@
 "use server";
 
+import { actionUser } from "@/lib/action-user";
 import { emailsOf } from "@/lib/auth";
 import { sendEmail } from "@/lib/email";
 import { isId } from "@/lib/event-server";
 import { parseEventReview, type EventDecision } from "@/lib/event";
+import { loggedOut } from "@/lib/logged-out";
 import { InputError, parseReview, text, type Decision } from "@/lib/ngo";
 import { change } from "@/lib/ngo-server";
 import { requireAdmin } from "@/lib/session";
 
-// The reason stays on the site: emails never carry text that someone typed.
+// The reason stays on the site. The only typed text in an email is the title of an event (see lib/letters.ts).
 type News = [subject: string, text: string];
 const news: Record<Decision, News> = {
   verified: ["Your NGO is verified", "We checked your NGO and approved it. Your page shows how long the approval lasts."],
@@ -19,13 +21,14 @@ const news: Record<Decision, News> = {
 };
 
 const eventNews: Record<EventDecision, News> = {
-  approved: ["Your event is published", "We checked your event, and everyone can see it now."],
-  returned: ["Your event needs changes", "We read your event and need something changed before it can be published. Its page says what."],
+  approved: ["Your event is published", "We checked your event or your change to it, and everyone can see it now."],
+  returned: ["Your event needs changes", "We read your event or your change to it, and need something different. Its page says what."],
   suspended: ["Your event is hidden", "Visitors cannot see your event any more. Its page gives the reason."],
   reinstated: ["Your event is visible again", "Visitors can see your event again."],
 };
 
 export async function review(id: string, submittedAt: string, data: FormData) {
+  if (!(await actionUser())) return loggedOut;
   const admin = await requireAdmin();
   let told: { owner: string; decision: Decision } | undefined;
   const problem = await change(admin.id, async (client) => {
@@ -45,19 +48,27 @@ export async function review(id: string, submittedAt: string, data: FormData) {
 }
 
 export async function reviewEvent(id: string, sentAt: string | null, data: FormData) {
+  if (!(await actionUser())) return loggedOut;
   const admin = await requireAdmin();
-  let told: { owner: string; decision: EventDecision } | undefined;
+  let told: { owner: string; decision: EventDecision; title?: string } | undefined;
   const problem = await change(admin.id, async (client) => {
     const { decision, reason } = parseEventReview(data);
     const { rows } = await client.query<{ owner: string }>("select public.review_event($1, $2, $3, $4) as owner", [id, sentAt, decision, reason]);
-    told = { owner: rows[0]!.owner, decision };
+    const event = await client.query<{ title: string }>("select title from public.events where id = $1", [id]);
+    told = { owner: rows[0]!.owner, decision, title: event.rows[0]?.title };
   });
-  if (!problem && told) tellOwner(told.owner, eventNews[told.decision], "Open your event", `/ngo/events/${id}`);
+  if (!problem && told) {
+    const [subject, text] = eventNews[told.decision];
+    // The title may be the reason why an event is hidden.
+    const title = told.decision === "suspended" ? undefined : told.title;
+    tellOwner(told.owner, [title ? `${subject}: ${title}` : subject, text], "Open your event", `/ngo/events/${id}`);
+  }
   return problem;
 }
 
 /** For one person, or for "everyone" at the event. */
 export async function revokeHours(id: string, data: FormData) {
+  if (!(await actionUser())) return loggedOut;
   const admin = await requireAdmin();
   return change(admin.id, async (client) => {
     const who = data.get("who");
@@ -68,6 +79,7 @@ export async function revokeHours(id: string, data: FormData) {
 
 /** These return what went wrong, or nothing. The database checks again that an admin asks. */
 const asAdmin = async (sql: string, values: (data: FormData) => unknown[], data: FormData) => {
+  if (!(await actionUser())) return loggedOut;
   const admin = await requireAdmin();
   return change(admin.id, (client) => client.query(sql, values(data)));
 };

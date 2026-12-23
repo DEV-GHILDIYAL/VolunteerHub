@@ -6,6 +6,7 @@ import { twoFactor } from "better-auth/plugins";
 import { checkBirthDate } from "./age";
 import { authDb } from "./db";
 import { sendEmail } from "./email";
+import { safeNext, withNext } from "./report";
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -122,13 +123,15 @@ function create() {
     },
     emailVerification: {
       expiresIn: DAY,
-      sendVerificationEmail: async ({ user, token }) => {
+      sendVerificationEmail: async ({ user, token, url }) => {
+        // Travels inside the email, so it also works in another browser.
+        const next = safeNext(new URL(url).searchParams.get("callbackURL"));
         void sendEmail({
           to: user.email,
           subject: "Confirm your email",
           text: "Confirm this email address to finish creating your account. The link works for one day. You will need the password you chose. If you did not sign up, ignore this email.",
           button: "Confirm my email",
-          url: `${siteUrl}/confirm-email?token=${token}`,
+          url: withNext(`${siteUrl}/confirm-email?token=${token}`, next),
         });
       },
     },

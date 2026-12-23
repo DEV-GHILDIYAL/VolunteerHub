@@ -37,6 +37,7 @@ const sections = [
       "The event’s details, which everyone can see once it is published.",
       "The coordinator’s name and phone number, and the link of an online event. The NGO, our admins and volunteers with a confirmed place see these.",
       "A record of who created, changed or cancelled the event.",
+      "An event form that an NGO did not finish stays on that device for up to 3 days, without phone numbers. We do not get it.",
     ],
   },
   {
@@ -54,7 +55,7 @@ const sections = [
     points: [
       "When you arrived and left, or that you did not come, as the NGO wrote it, and the hours that gives.",
       "Your certificates. Each has a long code. Anyone you give the code or link to sees your name, the event, the NGO, the date and the hours. We do not list certificates anywhere.",
-      "Feedback you write. The NGO and our admins read it without your name, but the NGO may guess who wrote it at a small event.",
+      "Feedback you write. The NGO sees answers only in groups of five, mixed and without names. If fewer than five people answer, it sees nothing. Our admins can read every answer.",
     ],
   },
   {

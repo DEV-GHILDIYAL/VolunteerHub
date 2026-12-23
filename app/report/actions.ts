@@ -1,16 +1,18 @@
 "use server";
 
+import { actionUser } from "@/lib/action-user";
 import { isId } from "@/lib/event-server";
+import { loggedOut } from "@/lib/logged-out";
 import { choice, InputError, needed } from "@/lib/ngo";
 import { change } from "@/lib/ngo-server";
 import { reportKinds, type ReportKind } from "@/lib/report";
-import { requireUser } from "@/lib/session";
 
 export type Target = { event?: string; ngo?: string; volunteer?: string };
 
 /** Returns the reference number, or what went wrong. */
 export async function sendReport(target: Target, data: FormData): Promise<{ reference: string } | { error: string }> {
-  const user = await requireUser();
+  const user = await actionUser();
+  if (!user) return { error: loggedOut };
   let reference = "";
   const error = await change(user.id, async (client) => {
     const details = needed(data, "details", "What happened", 2000, { lines: true });

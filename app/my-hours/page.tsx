@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bloom, BloomDefs } from "@/components/bloom";
-import { dateBlock } from "@/lib/event";
-import { formatHours, milestones } from "@/lib/hours";
+import { dateBlock, formatMoment } from "@/lib/event";
+import { formatHours, listCloses, milestones } from "@/lib/hours";
 import { myMilestones, myMinutes } from "@/lib/hours-server";
 import { requireUser } from "@/lib/session";
 import { myEvents } from "@/lib/volunteer-server";
@@ -13,13 +13,15 @@ export default async function MyHoursPage() {
   const user = await requireUser();
   const [minutes, earned, events] = await Promise.all([myMinutes(user.id), myMilestones(user.id), myEvents(user.id)]);
   const attended = events.filter((event) => event.minutes > 0);
+  const now = new Date();
+  const waiting = events.filter((event) => event.status === "confirmed" && event.state === "on" && event.ends_at <= now && listCloses(event) > now);
   const next = milestones.find(({ hours }) => minutes < hours * 60);
   // The flower grows with the hours, and is full at 50.
   const size = 0.3 + 0.7 * Math.min(1, minutes / 3000);
   return (
     <>
       <BloomDefs />
-      <section className="-mt-28 overflow-hidden bg-steel pt-28 sm:-mt-20 sm:pt-20">
+      <section className="-mt-56 overflow-hidden bg-steel pt-56 sm:-mt-20 sm:pt-20">
         <div className="mx-auto grid max-w-4xl items-center gap-4 px-4 pt-8 pb-10 sm:grid-cols-[1fr_18rem] sm:px-6">
           <div>
             <h1 className="text-2xl tracking-tight">Your verified hours</h1>
@@ -54,6 +56,18 @@ export default async function MyHoursPage() {
             );
           })}
         </ul>
+        {waiting.length > 0 && (
+          <div className="mt-12 rounded-3xl bg-warning-tint px-6 py-5">
+            <p className="font-semibold text-warning">Waiting for the NGO to record</p>
+            <ul className="mt-1 space-y-1">
+              {waiting.map((event) => (
+                <li key={event.id} className="break-words">
+                  {event.title}, until {formatMoment(listCloses(event))}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <h2 className="mt-12 text-3xl tracking-tight">Certificates by event</h2>
         {attended.length ? (
           <ul className="mt-4 space-y-3">

@@ -1,21 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { encode } from "uqr";
 import { Field, Form } from "@/components/form";
+import { forgetDrafts } from "@/components/keep-draft";
+import { QrCode } from "@/components/qr-code";
 import { leaveTo, post } from "@/lib/auth-client";
 
 type Setup = { totpURI: string; backupCodes: string[] };
-
-function QrCode({ text }: { text: string }) {
-  const { data, size } = encode(text, { border: 2 });
-  const path = data.flatMap((row, y) => row.map((dark, x) => (dark ? `M${x} ${y}h1v1h-1z` : ""))).join("");
-  return (
-    <svg viewBox={`0 0 ${size} ${size}`} role="img" aria-label="QR code for your authenticator app" className="w-52 bg-surface">
-      <path d={path} shapeRendering="crispEdges" />
-    </svg>
-  );
-}
 
 export function TwoFactor({ enabled }: { enabled: boolean }) {
   const [setup, setSetup] = useState<Setup>();
@@ -58,7 +49,7 @@ export function TwoFactor({ enabled }: { enabled: boolean }) {
         <h3 className="text-lg">1. Scan this with an authenticator app</h3>
         <p className="mt-1 text-muted">Google Authenticator, Microsoft Authenticator and others all work.</p>
         <div className="my-4">
-          <QrCode text={setup.totpURI} />
+          <QrCode text={setup.totpURI} label="QR code for your authenticator app" className="w-52" />
         </div>
         <p>Cannot scan it? Type this key into the app instead:</p>
         <p className="mt-1 font-mono text-lg">{key.match(/.{1,4}/g)?.join(" ")}</p>
@@ -99,6 +90,7 @@ export function LogOut() {
       onSubmit={async () => {
         const { error } = await post("/sign-out");
         if (error) return error;
+        forgetDrafts();
         leaveTo("/");
       }}
     />

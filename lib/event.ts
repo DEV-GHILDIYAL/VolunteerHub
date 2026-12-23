@@ -2,7 +2,7 @@
 import { causes, choice, InputError, needed, phone, states, text } from "./ngo";
 
 export const languages = [
-  "Assamese", "Bengali", "English", "Gujarati", "Hindi", "Kannada", "Malayalam", "Marathi", "Nepali", "Odia", "Punjabi",
+  "Assamese", "Bengali", "English", "Gujarati", "Hindi", "Kannada", "Konkani", "Malayalam", "Marathi", "Nepali", "Odia", "Punjabi",
   "Tamil", "Telugu", "Urdu",
 ] as const;
 export const modes = { in_person: "In person", online: "Online" } as const;
@@ -22,6 +22,8 @@ export type EventStatus = "draft" | "submitted" | "published" | "cancelled" | "s
 
 const keysOf = <T extends object>(value: T) => Object.keys(value) as (keyof T & string)[];
 const HOUR = 3600_000;
+/** With the hour before and after it stays under a day, so a clock time on the attendance list means one moment only. */
+export const MAX_HOURS = 20;
 
 /** Forms use India's time; the database keeps the exact moment. */
 export function fromIndia(value: string, label: string) {
@@ -58,20 +60,43 @@ function long(data: FormData, name: string, label: string) {
   return value;
 }
 
-export function parseEvent(data: FormData, now = new Date()) {
-  const title = needed(data, "title", "Title", 100);
+/** "K.Ramesh" and "St.Mary's" get the space they need, so that no email program takes them for an address. */
+const spaced = (value: string) =>
+  value
+    .replace(/[．。｡]/g, ".")
+    .replace(/(?<![\p{L}\p{N}\p{M}-])(dr|mr|mrs|ms|st|smt|sri|shri|prof|no|er|adv|fr|sr|pt|md|capt|col|lt|gen|डॉ|श्री)\.(?=\p{L})/giu, "$1. ")
+    .replace(/(?<![\p{L}\p{N}\p{M}-])((?:\p{L}\.)*\p{L})\.(?=[\p{L}\p{M}]{2})/gu, "$1. ");
+/** The title and the coordinator's name are read before anyone checks them. New endings appear all the time, so any two words with a dot between them count. */
+const hasAddress = (value: string) => /@|:\/|[\p{L}\p{N}\p{M}]\.[\p{L}\p{M}]{2,}|\d+(\.\d+){3}/iu.test(value.normalize("NFKC"));
+
+type Before = { starts_at: Date; closes_at: Date } & Partial<{ ends_at: Date; title: string; coordinator_name: string }>;
+
+/** For an event that exists, `before` is what the form showed. What nobody touched is not checked again, because the rules were different once. */
+export function parseEvent(data: FormData, now = new Date(), before?: Before) {
+  const typed = needed(data, "title", "Title", 100);
+  const title = typed === before?.title ? typed : spaced(typed);
+  if (title !== before?.title && hasAddress(title)) throw new InputError("Title cannot have a web address or an email address. After a full stop, leave a space.");
+  if (title.length > 100) throw new InputError("Title can have 100 characters at most.");
   if (title.length < 10) throw new InputError("Title needs at least 10 characters.");
   const mode = choice(data.get("mode"), keysOf(modes), "Choose where the event is.");
   const starts = fromIndia(needed(data, "starts_at", "Start", 16), "Start");
   const ends = fromIndia(needed(data, "ends_at", "End", 16), "End");
   const closing = text(data, "closes_at", "Last time to join", 16, { optional: true });
-  const closes = closing ? fromIndia(closing, "Last time to join") : new Date(starts.getTime() - 2 * HOUR);
+  // One that nobody touched moves with the start.
+  const kept = before && closing === toIndia(before.closes_at);
+  const closes = kept
+    ? new Date(before.closes_at.getTime() + starts.getTime() - before.starts_at.getTime())
+    : closing
+      ? fromIndia(closing, "Last time to join")
+      : new Date(starts.getTime() - 2 * HOUR);
   if (starts <= now) throw new InputError("Start must be in the future.");
   if (starts.getTime() > now.getTime() + 366 * 24 * HOUR) throw new InputError("Start can be one year from now at most.");
   if (ends <= starts) throw new InputError("End must be after the start.");
-  if (ends.getTime() - starts.getTime() > 24 * HOUR) throw new InputError("An event can last 24 hours at most. Make one event for each day.");
+  const old = before?.ends_at ? before.ends_at.getTime() - before.starts_at.getTime() : 0;
+  if (ends.getTime() - starts.getTime() > Math.max(old, MAX_HOURS * HOUR)) throw new InputError(`An event can last ${MAX_HOURS} hours at most. Make one event for each day.`);
   if (closes > starts) throw new InputError("Last time to join cannot be after the start.");
-  if (closes <= now) {
+  // Later it may be in the past: an NGO can close joining now, or correct a phone number after it has closed.
+  if (closes <= now && !(before && closing)) {
     throw new InputError(closing ? "Last time to join must be in the future." : "The event starts in less than 2 hours. Fill in the last time to join.");
   }
   const spoken = [...new Set(data.getAll("languages"))].map((value) => choice(value, languages, "Choose languages from the list."));
@@ -79,6 +104,12 @@ export function parseEvent(data: FormData, now = new Date()) {
 
   const short = (name: string, label: string, optional = false) => text(data, name, label, 500, { lines: true, optional });
   const inPerson = mode === "in_person";
+  // A new NGO can change the name without a check, and volunteers read it at once.
+  const name = needed(data, "coordinator_name", "Coordinator’s name", 80);
+  const coordinator = name === before?.coordinator_name ? name : spaced(name).slice(0, 80);
+  if (coordinator !== before?.coordinator_name && (/[^\p{L}\p{M}\s.,&()’‘'-]/u.test(coordinator) || hasAddress(coordinator))) {
+    throw new InputError("Coordinator’s name cannot have numbers, signs or a web address. After a full stop, leave a space.");
+  }
   const pin = inPerson ? needed(data, "pin", "PIN code", 10).replace(/\s/g, "") : null;
   if (pin && !/^[1-9]\d{5}$/.test(pin)) throw new InputError("Enter a PIN code with 6 digits.");
   const map = inPerson ? text(data, "map_url", "Map link", 1000, { optional: true }) : null;
@@ -107,8 +138,8 @@ export function parseEvent(data: FormData, now = new Date()) {
     bring: short("bring", "What to bring", true),
     provided: short("provided", "What you provide", true),
     accessibility: short("accessibility", "Access for disabled people", true),
-    coordinator_name: needed(data, "coordinator_name", "Coordinator’s name", 80),
-    coordinator_phone: phone(data, "coordinator_phone"),
+    coordinator_name: coordinator,
+    coordinator_phone: phone(data, "coordinator_phone", "Coordinator’s phone number"),
     meeting_url: inPerson ? null : link(needed(data, "meeting_url", "Meeting link", 1000), "Enter a meeting link that starts with https://."),
   };
 }
@@ -122,7 +153,26 @@ export const formatWhen = (starts: Date, ends: Date) =>
   `${formatMoment(starts)} to ${day(starts) === day(ends) ? time(ends) : formatMoment(ends)}`;
 /** The two parts of the date block in lists. */
 export const dateBlock = (moment: Date) => [show(moment, { day: "numeric" }), show(moment, { month: "short" })] as const;
-export const formatTimes = (starts: Date, ends: Date) => `${show(starts, { weekday: "short" })}, ${time(starts)} to ${time(ends)}`;
+export const formatTimes = (starts: Date, ends: Date) => `${show(starts, { weekday: "short" })}, ${time(starts)} to ${day(starts) === day(ends) ? "" : `${show(ends, { weekday: "short" })}, `}${time(ends)}`;
+/** Without the year, for something that happened in the last days. */
+export const formatRecent = (moment: Date) => `${show(moment, { day: "numeric", month: "long" })}, ${time(moment)}`;
+
+// Old and new names, because people use both.
+const cityNames = [
+  ["delhi", "new delhi"],
+  ["panaji", "panjim"], ["margao", "madgaon"], ["bengaluru", "bangalore"], ["mumbai", "bombay"], ["chennai", "madras"], ["kolkata", "calcutta"],
+  ["pune", "poona"], ["gurugram", "gurgaon"], ["vadodara", "baroda"], ["thiruvananthapuram", "trivandrum"], ["kochi", "cochin"], ["kozhikode", "calicut"],
+  ["mysuru", "mysore"], ["mangaluru", "mangalore"], ["puducherry", "pondicherry"], ["prayagraj", "allahabad"], ["varanasi", "banaras"],
+  ["visakhapatnam", "vizag"], ["odisha", "orissa"], ["shimla", "simla"],
+] as const;
+/** What to look for when someone types a place: their own words, and the other name of the same place. */
+export function placeNames(typed: string) {
+  // Some people add the state after a comma.
+  const first = typed.split(",")[0]!.trim() || typed;
+  const plain = first.toLowerCase();
+  const pair = cityNames.find((names) => names.some((name) => plain === name));
+  return pair ? [...pair] : [first];
+}
 
 export type Filters = { cause?: string; city?: string; mode?: string; from?: string; page: number };
 

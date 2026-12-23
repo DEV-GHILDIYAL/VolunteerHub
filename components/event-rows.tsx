@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { dateBlock, formatTimes } from "@/lib/event";
-import type { EventSummary } from "@/lib/event-server";
+import type { EventSummary, Work } from "@/lib/event-server";
 import { EventStatus } from "./event-status";
+import { WorkToDo } from "./work-to-do";
 
 /** For NGOs and admins, who need the status. Visitors see <EventCards>. */
-type Props = { events: EventSummary[]; base: "/ngo/events" | "/admin/events" };
+type Props = { events: EventSummary[]; base: "/ngo/events" | "/admin/events"; /** What waits for the NGO, by event. */ work?: Map<string, Work> };
 
-export function EventRows({ events, base }: Props) {
+export function EventRows({ events, base, work }: Props) {
   return (
     <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
       {events.map((event) => {
@@ -32,6 +33,7 @@ export function EventRows({ events, base }: Props) {
               <p className="mt-1.5">
                 <EventStatus event={event} />
               </p>
+              {work && <WorkToDo event={event} work={work.get(event.id)} />}
             </div>
           </li>
         );

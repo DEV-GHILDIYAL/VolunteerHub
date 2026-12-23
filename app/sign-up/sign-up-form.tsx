@@ -6,7 +6,7 @@ import { Field, Form, Notice } from "@/components/form";
 import { ResendConfirmation } from "@/components/resend-confirmation";
 import { post } from "@/lib/auth-client";
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { next: string }) {
   const [sentTo, setSentTo] = useState("");
 
   if (sentTo) {
@@ -16,7 +16,7 @@ export function SignUpForm() {
           Check your inbox. We sent an email to <span className="break-all">{sentTo}</span>.
         </Notice>
         <p>Open the link in it and enter your password to finish. The link works for one day. If you cannot see the email, look in spam.</p>
-        <ResendConfirmation email={sentTo} />
+        <ResendConfirmation email={sentTo} next={next} />
       </>
     );
   }
@@ -32,6 +32,7 @@ export function SignUpForm() {
           password: data.get("password"),
           dateOfBirth: data.get("dateOfBirth"),
           acceptTerms: data.get("acceptTerms") === "on",
+          callbackURL: next,
         });
         if (error) return error;
         setSentTo(email);

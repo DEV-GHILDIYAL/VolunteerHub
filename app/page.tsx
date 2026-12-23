@@ -1,6 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import { Bloom, BloomDefs } from "@/components/bloom";
 import { CertificatePicture } from "@/components/certificate-picture";
+import { EventCards } from "@/components/event-cards";
+import { publicEvents } from "@/lib/event-server";
 import { getSession } from "@/lib/session";
 import Link from "next/link";
 
@@ -30,7 +32,7 @@ const promises = [
   { title: "The work is described", text: "What you will do, where, for how long and what to bring." },
   { title: "Someone is in charge", text: "Every event has a named coordinator. You get their phone number once your place is confirmed." },
   { title: "Your number stays private", text: "Other volunteers never see it. An NGO sees it only once you have a confirmed place, and only until a week after the event." },
-  { title: "New NGOs get a second look", text: "We read the first three events of every NGO before anyone sees them, and we can take down an event at any time." },
+  { title: "New NGOs get a second look", text: "Until three events of an NGO have taken place, we read each one before anyone sees it. We can take down an event at any time." },
 ];
 
 const wrap = "mx-auto max-w-6xl px-4 sm:px-6";
@@ -39,13 +41,13 @@ const heading = "text-4xl leading-none tracking-tighter sm:text-5xl lg:text-6xl"
 const pill = "inline-flex min-h-14 items-center gap-3 rounded-full px-6 text-lg font-semibold";
 
 export default async function Home() {
-  const session = await getSession();
+  const [session, { events }] = await Promise.all([getSession(), publicEvents({ page: 1, open: true })]);
   return (
     <>
       <BloomDefs />
 
-      {/* Slides up behind the header, whose height it adds back as padding. */}
-      <section className="hero-sky relative -mt-28 overflow-hidden pt-28 sm:-mt-20 sm:pt-20 lg:min-h-[54rem]">
+      {/* Slides up behind the header, and adds the same back as padding. More than the header needs, for large text. */}
+      <section className="hero-sky relative -mt-56 overflow-hidden pt-56 sm:-mt-20 sm:pt-20 lg:min-h-[54rem]">
         <div className={`${wrap} relative z-1 pt-10 lg:pt-28`}>
           <h1 className="text-[3.375rem] leading-[0.95] tracking-tighter sm:text-7xl sm:leading-[0.95] xl:text-8xl xl:leading-[0.95]">
             Give your <br />
@@ -53,7 +55,7 @@ export default async function Home() {
             it <span className="text-accent-strong">counts.</span>
           </h1>
           <p className="mt-7 max-w-md text-xl leading-normal">
-            We check every NGO’s registration before it can post an event. You choose where to help.
+            For volunteers in India. We check every NGO’s registration before it can post an event. You choose where to help.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
@@ -73,6 +75,22 @@ export default async function Home() {
           className="-mt-5 -mb-[64%] -ml-[13%] block w-[150%] max-w-none sm:-mb-[60%] sm:-ml-[5%] sm:w-[110%] lg:absolute lg:top-0 lg:-right-[7%] lg:m-0 lg:w-[64%] lg:max-w-[62.5rem]"
         />
       </section>
+
+      {events.length > 0 && (
+        <section id="events">
+          <div className={`${wrap} ${band}`}>
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+              <h2 className={heading}>Coming up</h2>
+              <Link href="/events" className="inline-flex min-h-11 items-center text-lg font-medium underline underline-offset-4">
+                See all events
+              </Link>
+            </div>
+            <div className="mt-8">
+              <EventCards events={events.slice(0, 3)} three />
+            </div>
+          </div>
+        </section>
+      )}
 
       <section id="how" className="on-dark bg-primary text-on-primary">
         <div className={`${wrap} ${band}`}>
@@ -94,6 +112,9 @@ export default async function Home() {
               </li>
             ))}
           </ol>
+          <p className="mt-8 max-w-prose text-on-primary-muted">
+            Coming with colleagues? Each person joins with their own account. We have no group booking yet.
+          </p>
         </div>
       </section>
 
@@ -142,7 +163,19 @@ export default async function Home() {
 
       <section id="safety" className="bg-surface">
         <div className={`${wrap} ${band} grid gap-10 lg:grid-cols-[1fr_2fr] lg:gap-16`}>
-          <h2 className={heading}>Know what you are joining</h2>
+          <div>
+            <h2 className={heading}>Safety: know what you are joining</h2>
+            <p className="mt-6 text-lg">
+              In danger? Call{" "}
+              <a href="tel:112" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
+                112
+              </a>{" "}
+              first. For anything else, tell us.
+            </p>
+            <Link href="/report" className="inline-flex min-h-11 items-center text-lg font-medium underline underline-offset-4">
+              Report a problem
+            </Link>
+          </div>
           <dl className="grid gap-x-12 gap-y-9 sm:grid-cols-2">
             {promises.map((promise) => (
               <div key={promise.title}>

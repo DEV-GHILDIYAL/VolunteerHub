@@ -3,6 +3,7 @@ import { Inter_Tight, Mukta } from "next/font/google";
 import { connection } from "next/server";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { sharePicture } from "@/lib/share";
 import "./globals.css";
 
 const interTight = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight" });
@@ -15,10 +16,16 @@ const mukta = Mukta({
   variable: "--font-mukta",
 });
 
-export const metadata: Metadata = {
-  title: { default: "VolunteerHub", template: "%s | VolunteerHub" },
-  description: "Volunteer with NGOs whose registration has been checked, and keep a record of every verified hour.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  // Read when a page is asked for, because the build does not know the address.
+  await connection();
+  return {
+    metadataBase: new URL(process.env.SITE_URL!),
+    title: { default: "VolunteerHub", template: "%s | VolunteerHub" },
+    description: "Volunteer with NGOs whose registration has been checked, and keep a record of every verified hour.",
+    openGraph: { siteName: "VolunteerHub", type: "website", images: [sharePicture] },
+  };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // The security policy uses a new nonce per request, so pages cannot be prerendered.

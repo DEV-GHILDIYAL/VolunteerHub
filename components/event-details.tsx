@@ -19,20 +19,19 @@ export function EventDetails({ event, panel, children }: { event: Event; panel?:
   const rows: [string, ReactNode][] = [["When (India time)", formatWhen(event.starts_at, event.ends_at)]];
   if (event.mode === "online") rows.push(["Where", "Online. Confirmed volunteers get the link."]);
   else {
+    const address = `${event.venue}, ${event.city}, ${event.state} ${event.pin}`;
     rows.push([
       "Where",
       <>
         {`${event.venue}\n${event.city}, ${event.state} ${event.pin}`}
-        {event.map_url && (
-          <a
-            href={event.map_url}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="flex min-h-11 items-center text-primary underline underline-offset-4"
-          >
-            Open in Google Maps
-          </a>
-        )}
+        <a
+          href={event.map_url ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className="flex min-h-11 items-center text-primary underline underline-offset-4"
+        >
+          {event.map_url ? "Open in Google Maps" : "Find it in Google Maps"}
+        </a>
       </>,
     ]);
   }

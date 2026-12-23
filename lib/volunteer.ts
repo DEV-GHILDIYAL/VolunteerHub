@@ -36,11 +36,16 @@ export function parseLikes(data: FormData): Likes {
   };
 }
 
+/** Whether any of the three is filled in, so that one typed number is not lost without a word. */
+export const hasContacts = (data: FormData) => ["phone", "emergency_name", "emergency_phone"].some((name) => String(data.get(name) ?? "").trim());
+
 export function parseContacts(data: FormData): Contacts {
+  // Two of the three are phone numbers, so the message says whose is missing.
+  needed(data, "phone", "Your phone number", 30);
   const contacts = {
-    phone: phone(data, "phone"),
-    emergency_name: needed(data, "emergency_name", "Name of the emergency contact", 80),
-    emergency_phone: phone(data, "emergency_phone"),
+    phone: phone(data, "phone", "Your phone number"),
+    emergency_name: needed(data, "emergency_name", "Emergency contact’s name", 80),
+    emergency_phone: phone(data, "emergency_phone", "Emergency contact’s phone number"),
   };
   // The last ten digits, so a +91 in front does not hide that they are the same.
   if (contacts.phone.slice(-10) === contacts.emergency_phone.slice(-10)) {

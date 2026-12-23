@@ -1,18 +1,20 @@
 "use server";
 
+import { actionUser } from "@/lib/action-user";
+import { loggedOut } from "@/lib/logged-out";
 import { change } from "@/lib/ngo-server";
-import { requireUser } from "@/lib/session";
-import { parseContacts, parseLikes } from "@/lib/volunteer";
+import { hasContacts, parseContacts, parseLikes } from "@/lib/volunteer";
 import { saveContactsWith, saveLikesWith } from "@/lib/volunteer-save";
+import { myContacts } from "@/lib/volunteer-server";
 
-// Each returns what went wrong, or nothing.
-
+/** Saves both in one step. Returns what went wrong, or nothing. */
 export async function saveLikes(data: FormData) {
-  const user = await requireUser();
-  return change(user.id, async (client) => saveLikesWith(client, user.id, parseLikes(data)));
-}
-
-export async function saveContacts(data: FormData) {
-  const user = await requireUser();
-  return change(user.id, async (client) => saveContactsWith(client, user.id, parseContacts(data)));
+  const user = await actionUser();
+  if (!user) return loggedOut;
+  const saved = await myContacts(user.id);
+  return change(user.id, async (client) => {
+    await saveLikesWith(client, user.id, parseLikes(data));
+    // Nobody needs these before they join an event in person. Once saved, they can be changed but not emptied.
+    if (saved || hasContacts(data)) await saveContactsWith(client, user.id, parseContacts(data));
+  });
 }

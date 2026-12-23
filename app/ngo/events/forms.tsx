@@ -2,26 +2,32 @@
 
 import { useState } from "react";
 import { Checkbox, Field, Form, Notice, Select, TextArea, textButton } from "@/components/form";
+import { forgetDraft, KeepDraft } from "@/components/keep-draft";
 import { leaveTo, then } from "@/lib/auth-client";
-import { joinTypes, languages, modes, toIndia } from "@/lib/event";
+import { joinTypes, languages, MAX_HOURS, modes, toIndia } from "@/lib/event";
 import type { PrivateEvent } from "@/lib/event-server";
 import { causes, states } from "@/lib/ngo";
-import { cancelEvent, deleteDraft, publishEvent, saveEvent } from "./actions";
+import { cancelEvent, deleteDraft, endEvent, publishEvent, saveEvent } from "./actions";
 
 const same = (values: readonly string[]) => values.map((value) => [value, value] as const);
 
-export function EventForm({ event, now }: { event?: PrivateEvent; now: string }) {
+/** `opened` is the event to change. A new one starts empty, or as a copy of `event` without its times. */
+type EventFormProps = { event?: PrivateEvent; opened?: { id: string; version: number }; now: string; draft?: string };
+
+export function EventForm({ event, opened, now, draft }: EventFormProps) {
   const [mode, setMode] = useState(event?.mode ?? "in_person");
-  const time = (value?: Date) => value && toIndia(value);
+  const time = (value?: Date) => opened && value && toIndia(value);
   return (
     <Form
-      submit={event ? "Save the changes" : "Save and preview"}
+      submit={opened ? "Save the changes" : "Save and preview"}
       onSubmit={async (data) => {
-        const result = await saveEvent(event?.id ?? null, data);
+        const result = await saveEvent(opened ?? null, data);
         if ("error" in result) return result.error;
-        leaveTo(`/ngo/events/${result.id}`);
+        if (draft) forgetDraft(draft);
+        leaveTo(`/ngo/events/${result.id}${opened ? "?saved=1" : ""}`);
       }}
     >
+      {draft && <KeepDraft name={draft} except={["coordinator_name", "coordinator_phone", "meeting_url"]} />}
       <Field label="Title" hint="Say what people will do, like “Clean Miramar beach”. 10 to 100 characters." name="title" minLength={10} maxLength={100} defaultValue={event?.title} />
       <Select label="Cause" name="cause" options={same(causes)} defaultValue={event?.cause} />
       <TextArea label="About the event" hint="Why it is needed and who it helps. At least 50 characters." name="description" minLength={50} maxLength={3000} rows={5} defaultValue={event?.description} />
@@ -30,10 +36,10 @@ export function EventForm({ event, now }: { event?: PrivateEvent; now: string })
       <h2 className="pt-4 text-2xl">When</h2>
       <p className="text-muted">All times are India time.</p>
       <Field label="Start" name="starts_at" type="datetime-local" min={now} defaultValue={time(event?.starts_at)} />
-      <Field label="End" hint="At most 24 hours after the start." name="ends_at" type="datetime-local" min={now} defaultValue={time(event?.ends_at)} />
+      <Field label="End" hint={`At most ${MAX_HOURS} hours after the start.`} name="ends_at" type="datetime-local" min={now} defaultValue={time(event?.ends_at)} />
       <Field
         label="Last time to join (optional)"
-        hint="If you leave it empty, it is 2 hours before the start."
+        hint="If you leave it empty, it is 2 hours before the start. If you move the start, this moves with it."
         name="closes_at"
         type="datetime-local"
         required={false}
@@ -77,7 +83,7 @@ export function EventForm({ event, now }: { event?: PrivateEvent; now: string })
       <h2 className="pt-4 text-2xl">Volunteers</h2>
       <Field label="Number of volunteers" name="capacity" type="number" min={1} max={1000} defaultValue={event?.capacity} />
       <Select label="How volunteers get a place" name="join_type" options={Object.entries(joinTypes)} defaultValue={event?.join_type} />
-      <Field label="Minimum age" name="minimum_age" type="number" min={18} max={80} defaultValue={event?.minimum_age ?? 18} />
+      <Field label="Minimum age" hint="18 or older." name="minimum_age" type="number" min={18} max={80} defaultValue={event?.minimum_age ?? 18} />
       <fieldset>
         <legend className="font-medium">Languages (optional)</legend>
         <p className="text-sm text-muted">Only if volunteers need to speak them. Choose 5 at most.</p>
@@ -115,6 +121,16 @@ export function CancelForm({ id }: { id: string }) {
   return (
     <Form submit="Cancel the event" quiet onSubmit={then(`/ngo/events/${id}`, (data) => cancelEvent(id, data))}>
       <TextArea label="Why is it cancelled?" hint="Shown on the event page. While your NGO is new, only you and our admins see it." name="reason" maxLength={500} rows={3} />
+    </Form>
+  );
+}
+
+export function EndForm({ id }: { id: string }) {
+  return (
+    <Form submit="End the event now" quiet onSubmit={then(`/ngo/events/${id}/attendance?ended=1`, (data) => endEvent(id, data))}>
+      <Checkbox name="accept" required>
+        The event is over for everyone. We email all who had a place, also those still on their way.
+      </Checkbox>
     </Form>
   );
 }

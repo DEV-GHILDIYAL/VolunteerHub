@@ -148,12 +148,12 @@ test("an admin opens a closed attendance list again for two days", async () => {
   const event = await newEvent({ hours: -100 });
   const mine = await place(event, asha);
   const start = (await one("select starts_at from public.events where id = $1", [event])).starts_at as Date;
-  const mark = () => as(ngo, "select public.mark_attendance($1, $2, $3, false)", [mine, start, new Date(start.getTime() + 2 * 3600_000)]);
+  const mark = () => as(ngo, "select public.mark_attendance($1, $2, $3, false, 0)", [mine, start, new Date(start.getTime() + 2 * 3600_000)]);
   await expect(mark()).rejects.toThrow("ATTENDANCE_CLOSED");
   await expect(as(ngo, "select public.reopen_attendance($1)", [event])).rejects.toThrow("NOT_ALLOWED");
   await as(admin, "select public.reopen_attendance($1)", [event]);
   await mark();
-  await as(ngo, "select public.submit_attendance($1)", [event]);
+  await as(ngo, "select public.submit_attendance($1, jsonb_build_object($2::text, 1))", [event, mine]);
   expect((await one("select public.minutes_of($1) as m", [mine])).m).toBe(120);
 });
 
@@ -288,8 +288,23 @@ test("old logins, forgotten sign-ups and unsent files are deleted", async () => 
 
 test("after login a link can only lead to our own pages", () => {
   const id = "3f2a91bc-07de-45a1-8c11-0123456789ab";
-  for (const good of [`/events/${id}`, "/report", `/report?event=${id}`, `/report?ngo=${id}`]) expect(safeNext(good)).toBe(good);
-  for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "/report?event=x", "/admin", ["/report"], undefined, `/events/${id}\n`]) {
+  for (const good of [
+    "/events", `/events/${id}`, "/my-events", "/my-hours", "/account/volunteer",
+    "/report", `/report?event=${id}`, `/report?ngo=${id}`, `/report?volunteer=${id}`, `/report?event=${id}&kind=attendance`,
+    "/ngo", "/ngo/details", "/ngo/contact", "/ngo/documents", "/ngo/events", "/ngo/events/new", `/ngo/events/new?copy=${id}`,
+    `/ngo/events/${id}`, `/ngo/events/${id}/edit`, `/ngo/events/${id}/attendance`, `/ngo/events/${id}/volunteers`, `/ngo/events/${id}/print`,
+    "/admin", "/admin/reports", `/admin/events/${id}`, `/admin/ngos/${id}`,
+  ]) {
+    expect(safeNext(good)).toBe(good);
+  }
+  // A query we do not know is dropped, and the page stays.
+  expect(safeNext("/report?event=x")).toBe("/report");
+  expect(safeNext(`/events/${id}?next=//evil.example`)).toBe(`/events/${id}`);
+  for (const bad of [
+    "https://evil.example", "https://evil.example/events", "//evil.example", "//evil.example?/events", "/\\evil.example", "/%2f%2fevil.example", "%2f%2fevil.example",
+    `/events/${id}/../../x`, `/events/${id}\n`, "/events?\n", "/events/x", `/events/${id.toUpperCase()}`, `/ngo/events/${id}/other`, "/admin/log", "/login", "/api/my-data",
+    "/", "", ["/report"], undefined, null,
+  ]) {
     expect(safeNext(bad)).toBe("/account");
   }
 });

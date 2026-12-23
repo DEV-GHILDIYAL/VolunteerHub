@@ -2,16 +2,26 @@ import { CircleCheck, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormPage } from "@/components/form-page";
-import { isAdmin, requireUser } from "@/lib/session";
+import { NgoStatus } from "@/components/ngo-status";
+import { myWork } from "@/lib/event-server";
+import { isAdmin, requireUser, runsNgo } from "@/lib/session";
 import { LogOut, TwoFactor } from "./two-factor";
 
 export const metadata: Metadata = { title: "My account" };
 
 export default async function AccountPage() {
   const user = await requireUser();
+  const ngo = await runsNgo(user.id);
+  const work = ngo ? [...(await myWork(user.id)).values()] : [];
+  const waiting = work.reduce((sum, { asking, unrecorded }) => sum + asking + unrecorded, 0);
   const enabled = Boolean(user.twoFactorEnabled);
   return (
     <FormPage title="My account">
+      {waiting > 0 && (
+        <Link href="/ngo/events" className="flex min-h-14 items-center rounded-3xl bg-warning-tint px-6 py-4 text-lg font-semibold text-warning underline underline-offset-4">
+          {waiting === 1 ? "1 volunteer waits" : `${waiting} volunteers wait`} for your NGO: open your events
+        </Link>
+      )}
       <dl className="divide-y divide-line border-y border-line">
         <div className="py-3">
           <dt className="text-sm text-muted">Name</dt>
@@ -44,10 +54,26 @@ export default async function AccountPage() {
       </section>
       <section className="space-y-2 pt-6">
         <h2 className="text-2xl">Your NGO</h2>
-        <p className="text-muted">Do you work with an NGO? Apply here. We check every NGO before it can post events.</p>
-        <Link href="/ngo" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
-          Open your NGO page
-        </Link>
+        {ngo ? (
+          <>
+            <p className="text-lg font-medium break-words">{ngo.legal_name}</p>
+            <p>
+              <NgoStatus status={ngo.status} canPublish={ngo.can_publish} />
+            </p>
+          </>
+        ) : (
+          <p className="text-muted">Do you work with an NGO? Apply here. We check every NGO before it can post events.</p>
+        )}
+        <div className="flex flex-wrap gap-x-6">
+          {ngo && (
+            <Link href="/ngo/events" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+              Your events
+            </Link>
+          )}
+          <Link href="/ngo" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+            Open your NGO page
+          </Link>
+        </div>
       </section>
       <section className="space-y-5 pt-6">
         <h2 className="text-2xl">Two-factor login</h2>

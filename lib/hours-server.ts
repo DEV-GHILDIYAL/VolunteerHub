@@ -12,6 +12,10 @@ export type Certificate = {
   minutes: number;
   issued_at: Date;
   valid: boolean;
+  /** These come with migration 0012. The two ids are empty when their page is not public. */
+  city?: string | null;
+  event_id?: string | null;
+  ngo_id?: string | null;
 };
 export type Given = { rating: number; comment: string | null };
 export type HoursRow = {
@@ -44,7 +48,7 @@ export const checkCertificate = cache((code: string) =>
     async (client) =>
       (
         await client.query<Certificate>(
-          "select name, milestone, title, ngos, day::text, minutes, issued_at, valid from public.check_certificate($1)",
+          "select *, day::text as day from public.check_certificate($1)",
           [code],
         )
       ).rows[0],

@@ -35,6 +35,11 @@ const leave = (user: string, id: string) => as(user, "select public.leave_event(
 const list = (user: string, id: string) => as<Record<string, string | null>>(user, "select * from public.event_volunteers($1)", [id]);
 const mine = async (user: string, id: string) => (await as<Record<string, unknown>>(user, "select * from public.my_events($1)", [id]))[0];
 const decide = (by: string, application: string, decision: string) => as(by, "select public.decide_application($1, $2)", [application, decision]);
+/** Saves the event as it is, with these changes. */
+const saveAs = async (by: string, id: string, changes: object) => {
+  const { rows } = await owner.query("select to_jsonb(e) || to_jsonb(p) as now from public.events e join public.event_private p on p.event_id = e.id where e.id = $1", [id]);
+  return as(by, "select * from public.save_event($1, $2)", [id, JSON.stringify({ ...rows[0].now, ...changes })]);
+};
 const event = async (id: string) => (await owner.query("select * from public.events where id = $1", [id])).rows[0];
 const change = (id: string, set: string) => owner.query(`update public.events set ${set} where id = $1`, [id]);
 const mail = async (id: string, user?: string) =>
@@ -104,7 +109,7 @@ test("a free place goes to the front of the line, and joining again starts at th
   await leave(asha, id);
   expect((await mine(kabir, id))!.status).toBe("confirmed");
   expect(await mail(id, kabir)).toContain("promoted");
-  expect(await mail(id, asha)).toEqual([]);
+  expect(await mail(id, asha)).toEqual(["left"]);
   expect(await join(asha, id)).toBe("waitlisted");
   expect((await mine(asha, id))!.line).toBe(2);
   await leave(kabir, id);
@@ -250,18 +255,120 @@ test("volunteers hear when an event moves, is hidden, returns or is cancelled", 
 });
 
 test("when a new NGO moves an event, volunteers hear it after an admin approves it", async () => {
+  const id = await newEvent({ capacity: 1 });
+  await join(asha, id);
+  await join(kabir, id);
+  await owner.query("delete from auth.mail where event_id = $1", [id]);
+  await saveAs(ngo, id, { venue: "Somewhere else" });
+  await saveAs(ngo, id, { venue: "Somewhere else again" });
+  // The place that was checked still counts, and the page warns.
+  expect(await mail(id)).toEqual(["moving"]);
+  expect(await mine(asha, id)).toMatchObject({ state: "on", venue: "Miramar circle", change_waiting: true });
+  expect(await mine(kabir, id)).toMatchObject({ status: "waitlisted", change_waiting: false });
+  await saveAs(ngo, id, { bring: "Water" });
+  expect(await mine(asha, id)).toMatchObject({ change_waiting: false });
+  expect(await mail(id)).toEqual([]);
+  await saveAs(ngo, id, { venue: "Caranzalem" });
+  await expect(saveAs(ngo, id, { mode: "online", venue: null, city: null, state: null, pin: null, meeting_url: "https://meet.example.org" })).rejects.toThrow("MODE_LOCKED");
+  const { rows } = await owner.query("select proposed_at::text as at from public.event_private where event_id = $1", [id]);
+  await as(admin, "select public.review_event($1, $2, 'approved', null)", [id, rows[0].at]);
+  expect(await mail(id)).toEqual(["changed", "changed"]);
+  expect(await mine(asha, id)).toMatchObject({ venue: "Caranzalem", change_waiting: false });
+});
+
+test("who read that an event may move also hears that it does not", async () => {
   const id = await newEvent();
   await join(asha, id);
+  await join(kabir, id);
   await owner.query("delete from auth.mail where event_id = $1", [id]);
-  // Two steps in one transaction, as in save_event().
-  await owner.query("begin");
-  await change(id, "venue = 'Somewhere else'");
-  await change(id, "status = 'submitted'");
-  await owner.query("commit");
+  await saveAs(ngo, id, { venue: "Somewhere else" });
+  // The email to Asha has gone out, the one to Kabir has not.
+  await owner.query("delete from auth.mail where event_id = $1 and user_id = $2", [id, asha]);
+  const { rows } = await owner.query("update public.event_private set proposed_at = now() - interval '11 minutes' where event_id = $1 returning proposed_at::text as at", [id]);
+  expect(rows).toHaveLength(1);
+  await owner.query("alter table public.event_private disable trigger before_move_change");
+  await owner.query("update public.event_private set move_since = now() - interval '20 minutes' where event_id = $1", [id]);
+  await owner.query("alter table public.event_private enable trigger before_move_change");
+  // Saved again just before the admin decides.
+  await saveAs(ngo, id, { venue: "Somewhere else again" });
+  const again = await owner.query("select proposed_at::text as at from public.event_private where event_id = $1", [id]);
+  await as(admin, "select public.review_event($1, $2, 'returned', 'Which building?')", [id, again.rows[0].at]);
+  expect(await mail(id, asha)).toEqual(["kept"]);
+  expect(await mail(id, kabir)).toEqual([]);
+});
+
+test("an approved link or a hidden event sends no email that says otherwise", async () => {
+  const id = await newEvent();
+  await join(asha, id);
+  await saveAs(ngo, id, { venue: "Somewhere else", coordinator_phone: "9000000001" });
+  await owner.query("delete from auth.mail where event_id = $1 and kind <> 'contact'", [id]);
+  await owner.query("alter table public.event_private disable trigger before_move_change");
+  const { rows } = await owner.query("update public.event_private set move_since = now() - interval '20 minutes' where event_id = $1 returning proposed_at::text as at", [id]);
+  await owner.query("alter table public.event_private enable trigger before_move_change");
+  await as(admin, "select public.review_event($1, $2, 'approved', null)", [id, rows[0].at]);
+  expect((await mail(id)).sort()).toEqual(["changed", "contact"]);
+  await as(admin, "select public.review_event($1, null, 'suspended', 'We look at something')", [id]);
+  expect(await mail(id)).toEqual(["hidden"]);
+  await leave(asha, id);
   expect(await mail(id)).toEqual([]);
-  expect(await mine(asha, id)).toMatchObject({ state: "hidden", venue: null });
-  await change(id, "status = 'published'");
-  expect(await mail(id)).toEqual(["changed"]);
+});
+
+test("confirmed volunteers hear once about a new link or phone number", async () => {
+  const id = await newEvent({ capacity: 1 });
+  await change(id, "mode = 'online', venue = null, city = null, state = null, pin = null");
+  await join(asha, id);
+  await join(kabir, id);
+  await owner.query("delete from auth.mail where event_id = $1", [id]);
+  const set = (what: string) => owner.query(`update public.event_private set ${what} where event_id = $1`, [id]);
+  await set("coordinator_name = 'Meera'");
+  expect(await mail(id)).toEqual([]);
+  for (let i = 0; i < 10; i++) await set(`coordinator_phone = '900000000${i}'`);
+  await set("meeting_url = 'https://meet.example.org/new'");
+  expect(await mail(id, asha)).toEqual(["contact"]);
+  expect(await mail(id, kabir)).toEqual([]);
+});
+
+test("whoever has no place when the event starts hears it once", async () => {
+  const id = await newEvent({ capacity: 1, join_type: "approval" });
+  await join(asha, id);
+  await join(kabir, id);
+  const [, second] = await list(ngo, id);
+  await decide(ngo, second!.id!, "waitlisted");
+  const start = (hours: number) => change(id, `starts_at = now() - interval '${hours} hours', closes_at = now() - interval '${hours} hours', ends_at = now() - interval '${hours - 3} hours'`);
+  const remind = async () => {
+    await owner.query("delete from auth.mail where event_id = $1", [id]);
+    await auth.query("select auth.queue_reminders()");
+    return mail(id);
+  };
+  await start(1);
+  expect(await remind()).toEqual(["no_answer", "no_answer"]);
+  expect([(await mine(asha, id))!.status, (await mine(kabir, id))!.status]).toEqual(["rejected", "rejected"]);
+  expect(await remind()).toEqual([]);
+  // Old rows from before this rule cause no emails.
+  await owner.query("update public.applications set status = 'pending' where event_id = $1", [id]);
+  await start(72);
+  expect(await remind()).toEqual([]);
+  expect((await mine(asha, id))!.status).toBe("rejected");
+});
+
+test("when nobody has to be accepted any more, those who asked first get the places", async () => {
+  const id = await newEvent({ join_type: "approval" });
+  await join(asha, id);
+  await join(kabir, id);
+  await join(crowd[3]!, id);
+  await change(id, "join_type = 'instant'");
+  expect(await join(meera, id)).toBe("waitlisted");
+  expect([(await mine(asha, id))!.status, (await mine(kabir, id))!.status]).toEqual(["confirmed", "confirmed"]);
+  expect(await mine(crowd[3]!, id)).toMatchObject({ status: "waitlisted", line: 1 });
+  expect(await mail(id, asha)).toContain("promoted");
+  expect(await mail(id, crowd[3])).toEqual(["pending", "waitlisted"]);
+});
+
+test("an email in the queue knows its event", async () => {
+  const id = await newEvent();
+  await join(asha, id);
+  const { rows } = await auth.query("select * from auth.take_mail()");
+  expect(rows.find((row) => row.event_id === id)).toMatchObject({ kind: "confirmed", title: "Clean Miramar beach", ngo: "Test NGO" });
 });
 
 test("volunteers hear when an NGO is suspended or a returned event is deleted", async () => {
@@ -378,7 +485,9 @@ test("the forms refuse what makes no sense", () => {
 
   const contact = { phone: "+91 98765 00000", emergency_name: "Mother", emergency_phone: "98765 00001" };
   expect(parseContacts(form(contact))).toEqual({ phone: "+919876500000", emergency_name: "Mother", emergency_phone: "9876500001" });
-  for (const change of [{ phone: "" }, { emergency_name: "" }, { emergency_phone: "call" }, { emergency_phone: "9876500000" }]) {
+  const phone = (value: string) => parseContacts(form({ ...contact, phone: value })).phone;
+  expect(["9876500000", "0832 222 3333", "91 98765 00000", "+44 20 7946 0000", "+91 (0) 98765 00000", "98765–00000"].map(phone)).toEqual(["9876500000", "08322223333", "+919876500000", "+442079460000", "+919876500000", "9876500000"]);
+  for (const change of [{ phone: "" }, { emergency_name: "" }, { emergency_phone: "call" }, { emergency_phone: "9876500000" }, { emergency_phone: "98765 0000" }, { phone: "12345678" }, { phone: "+91 98765 0000" }]) {
     expect(() => parseContacts(form({ ...contact, ...change })), JSON.stringify(change)).toThrow(InputError);
   }
 });

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/form";
-import { formatMoment, formatWhen } from "@/lib/event";
+import { formatMoment, formatRecent, formatWhen } from "@/lib/event";
 import { myEvent } from "@/lib/event-server";
-import { clockOf, formatHours, listCloses, listOpens } from "@/lib/hours";
+import { clockOf, formatHours, listCloses, listOpens, listResult } from "@/lib/hours";
 import { requireUser } from "@/lib/session";
 import { volunteersOf } from "@/lib/volunteer-server";
 import { AttendanceList } from "./list";
@@ -15,7 +15,7 @@ export default async function AttendancePage({ params, searchParams }: PageProps
   const user = await requireUser();
   const event = await myEvent(user.id, (await params).id);
   if (!event || event.status !== "published") notFound();
-  const { submitted } = await searchParams;
+  const { submitted, ended } = await searchParams;
   const now = new Date();
   const open = listOpens(event) <= now && listCloses(event) >= now;
   const people = (await volunteersOf(user.id, event.id))
@@ -32,14 +32,24 @@ export default async function AttendancePage({ params, searchParams }: PageProps
       <p className="mt-3 text-lg">{formatWhen(event.starts_at, event.ends_at)}</p>
       <p className="mt-1 max-w-prose text-muted">
         {open
-          ? `Look at each person and match the name to the face. Times save by themselves. Hours count only inside the time of the event. The list closes on ${formatMoment(listCloses(event))}.`
+          ? `Look at each person and match the name to the face. Times save by themselves. Hours count only inside the time of the event, in full quarter hours, from 30 minutes on, and 6 hours a day at most. The list closes on ${formatMoment(listCloses(event))}.`
           : listOpens(event) > now
             ? `The list opens on ${formatMoment(listOpens(event))}, an hour before the event.`
             : "The list is closed, because more than 72 hours have passed since the event."}
       </p>
+      {people.length > 0 && listCloses(event) >= now && (
+        <Link href={`/ngo/events/${event.id}/print`} className="mt-2 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+          Print a list of names
+        </Link>
+      )}
+      {ended && event.ends_at <= now && !submitted && (
+        <div className="mt-5">
+          <Notice kind="success">{`The event ended on ${formatRecent(event.ends_at)}. We are emailing everyone who had a place. Now write down who came.`}</Notice>
+        </div>
+      )}
       {submitted && (
         <div className="mt-5">
-          <Notice kind="success">The list is submitted, and the hours are given.</Notice>
+          <Notice kind="success">{listResult(event, people)}</Notice>
         </div>
       )}
       {!people.length ? (
@@ -48,12 +58,14 @@ export default async function AttendancePage({ params, searchParams }: PageProps
         <AttendanceList
           eventId={event.id}
           canSubmit={event.starts_at <= now}
+          whole={event.ends_at <= now ? { arrived: clockOf(event.starts_at), left: clockOf(event.ends_at) } : undefined}
           people={people.map((person) => ({
             id: person.id,
             name: person.name,
             arrived: person.arrived_at ? clockOf(person.arrived_at) : "",
             left: person.left_at ? clockOf(person.left_at) : "",
             absent: person.absent,
+            version: person.version,
             done: result(person),
             locked: person.revoked,
           }))}

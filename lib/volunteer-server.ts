@@ -25,6 +25,8 @@ export type MyEvent = {
   /** Of the certificate for this event. */
   code: string | null;
   rated: boolean;
+  /** The NGO wants another time or place, and an admin has not checked it yet. */
+  change_waiting: boolean;
 };
 export type Volunteer = {
   id: string;
@@ -41,6 +43,8 @@ export type Volunteer = {
   minutes: number;
   /** An admin took the hours back. */
   revoked: boolean;
+  /** Of what is written down, 0 for nothing. A save names the version it changes. */
+  version: number;
 };
 
 export const myEvents = (userId: string) =>

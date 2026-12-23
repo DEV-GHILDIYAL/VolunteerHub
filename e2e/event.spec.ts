@@ -78,11 +78,14 @@ test("an NGO creates an event, an admin approves it, and visitors find it until 
   await visitor.goto("/events");
   await looksRight(visitor);
   await visitor.getByLabel("City or town").fill(city.toLowerCase());
+  await visitor.getByText("More filters").click();
   await visitor.getByLabel("Cause").selectOption("Environment");
   await visitor.getByRole("button", { name: "Show events" }).click();
   await expect(visitor.getByRole("main").getByRole("listitem")).toHaveCount(1);
   await visitor.getByRole("link", { name: title }).click();
   await expect(visitor.getByRole("heading", { name: title, level: 1 })).toBeVisible();
+  // After a click the title can arrive a moment later than the page.
+  await expect(visitor).toHaveTitle(/./);
   await looksRight(visitor);
   expect(await visitor.content()).not.toMatch(/9876543210|Ravi Naik|9876500000|Secret address/);
   await visitor.getByRole("link", { name: ngoName }).click();

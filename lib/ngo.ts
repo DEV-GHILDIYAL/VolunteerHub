@@ -131,10 +131,13 @@ export function parseDetails(data: FormData, today = todayInIndia()) {
   };
 }
 
-export function phone(data: FormData, name: string) {
-  const value = needed(data, name, "Phone number", 30).replace(/[\s().-]/g, "");
-  if (!/^\+?\d{8,15}$/.test(value)) throw new InputError("Enter a phone number with 8 to 15 digits.");
-  return value;
+export function phone(data: FormData, name: string, label = "Phone number") {
+  const value = needed(data, name, label, 30).replace(/\(0\)|[\s().\p{Pd}]/gu, "");
+  // 98765 43210, a landline like 0832 222 3333, or a foreign number with +. A missing digit matters in an emergency.
+  const indian = /^(?:\+|00)?910?([1-9]\d{9})$/.exec(value);
+  if (indian) return `+91${indian[1]}`;
+  if (/^[6-9]\d{9}$|^0[1-9]\d{9}$/.test(value) || (/^\+[1-9]\d{7,14}$/.test(value) && !value.startsWith("+91"))) return value;
+  throw new InputError(`${label} is not right. A mobile number has 10 digits, a landline starts with 0, and a number from another country starts with +.`);
 }
 
 export function parseContact(data: FormData) {
