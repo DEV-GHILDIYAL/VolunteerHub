@@ -1,0 +1,183 @@
+import { BadgeCheck } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { EventDetails } from "@/components/event-details";
+import { Facts } from "@/components/facts";
+import { Standing } from "@/components/standing";
+import { dateBlock, formatTimes, placesLeft } from "@/lib/event";
+import { isId, publicEvent, type Event } from "@/lib/event-server";
+import { getSession } from "@/lib/session";
+import { isActive } from "@/lib/volunteer";
+import { myContacts, myPlace } from "@/lib/volunteer-server";
+import { JoinForm, LeaveButton } from "./join";
+
+type Props = PageProps<"/events/[id]">;
+
+async function load({ params }: Props) {
+  const { id } = await params;
+  const event = isId(id) ? await publicEvent(id) : undefined;
+  if (!event) notFound();
+  return event;
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const event = await load(props);
+  return { title: event.title, description: `${event.city ?? "Online"}, by ${event.ngo_name}` };
+}
+
+const Panel = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="space-y-4 rounded-3xl bg-surface p-6">
+    <h2 className="text-2xl tracking-tight">{title}</h2>
+    {children}
+  </section>
+);
+
+async function JoinPanel({ event }: { event: Event }) {
+  const now = new Date();
+  const session = await getSession();
+  const place = session ? await myPlace(session.user.id, event.id) : undefined;
+  const over = event.ends_at <= now;
+
+  if (place && isActive(place.status)) {
+    return (
+      <Panel title="You and this event">
+        <Standing event={place} />
+        {place.status === "pending" && !over && <p>The NGO decides who gets a place. We will email you.</p>}
+        {place.status === "waitlisted" && !over && (
+          <p>
+            {event.join_type === "instant"
+              ? "If a place becomes free before the last time to join, the first in line gets it. We will email you."
+              : "The NGO picks someone from the list if a place becomes free. We will email you."}{" "}
+            Please do not go without a confirmed place.
+          </p>
+        )}
+        {place.coordinator_phone && (
+          <Facts
+            stacked
+            rows={[
+              ["Whom to call", `${place.coordinator_name}`],
+              [
+                "Phone",
+                <a key="phone" href={`tel:${place.coordinator_phone}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+                  {place.coordinator_phone}
+                </a>,
+              ],
+              ...(place.meeting_url
+                ? [
+                    [
+                      "Meeting link",
+                      <a key="link" href={place.meeting_url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">
+                        {place.meeting_url}
+                      </a>,
+                    ] as [string, ReactNode],
+                  ]
+                : []),
+            ]}
+          />
+        )}
+        {event.starts_at > now && <LeaveButton id={event.id} confirmed={place.status === "confirmed"} />}
+      </Panel>
+    );
+  }
+
+  const closed = over
+    ? "This event is over."
+    : event.starts_at <= now
+      ? "This event has started."
+      : event.closes_at <= now
+        ? "The last time to join this event has passed."
+        : place?.status === "rejected"
+          ? "The NGO could not give you a place at this event."
+          : undefined;
+  if (closed) {
+    return (
+      <Panel title="Joining is closed">
+        <p>{closed}</p>
+      </Panel>
+    );
+  }
+
+  const full = event.confirmed_count >= event.capacity;
+  const approval = event.join_type === "approval";
+  return (
+    <Panel title={placesLeft(event)}>
+      {approval && <p>The NGO reads each request and decides who gets a place.</p>}
+      {session ? (
+        <JoinForm
+          id={event.id}
+          submit={approval ? "Ask to join" : full ? "Join the waiting list" : "Join this event"}
+          askContacts={event.mode === "in_person" && !(await myContacts(session.user.id))}
+        />
+      ) : (
+        <>
+          <Link
+            href={`/login?event=${event.id}`}
+            className="flex min-h-14 items-center justify-center rounded-full bg-primary px-6 text-lg font-semibold text-on-primary hover:bg-primary-hover active:bg-primary-active"
+          >
+            Log in to join
+          </Link>
+          <p>
+            New here?{" "}
+            <Link href="/sign-up" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+              Create your account
+            </Link>
+          </p>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+export default async function EventPage(props: Props) {
+  const event = await load(props);
+  const [day, month] = dateBlock(event.starts_at);
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-2 pb-16 sm:px-6">
+      <Link href="/events" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+        All events
+      </Link>
+      <section className="ngo-glow on-dark mt-2 rounded-4xl px-6 py-8 text-on-primary sm:px-10 sm:py-12">
+        <p className="text-7xl leading-none font-bold tracking-tighter sm:text-8xl">
+          {day} <span className="text-3xl tracking-tight">{month}</span>
+        </p>
+        <h1 className="mt-10 max-w-4xl text-4xl leading-none tracking-tighter break-words sm:mt-16 sm:text-6xl">{event.title}</h1>
+        <p className="mt-5 text-lg break-words">
+          {formatTimes(event.starts_at, event.ends_at)}. {event.city ?? "Online"}.
+        </p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-4 text-lg">
+          <Link href={`/ngos/${event.ngo_id}`} className="inline-flex min-h-11 max-w-full items-center font-medium underline underline-offset-4">
+            <span className="min-w-0 break-words">{event.ngo_name}</span>
+          </Link>
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <BadgeCheck className="size-5" aria-hidden="true" /> Checked NGO
+          </span>
+        </p>
+      </section>
+      {event.status === "cancelled" && (
+        <section className="mt-6 rounded-3xl bg-error-tint px-6 py-5">
+          <h2 className="text-xl text-error">This event is cancelled</h2>
+          {event.status_reason && <p className="mt-1 break-words whitespace-pre-line">{event.status_reason}</p>}
+        </section>
+      )}
+      <EventDetails event={event} panel={event.status === "published" && <JoinPanel event={event} />}>
+        <section className="border-t border-line pt-8">
+          <h2 className="text-2xl">Before you go</h2>
+          <ul className="mt-2 max-w-prose list-disc space-y-2 pl-5">
+            <li>The NGO runs this event. VolunteerHub checked the NGO, not the place or the work.</li>
+            <li>Tell someone at home where you are going and when you will be back.</li>
+            <li>Never pay to take part, and leave if something feels wrong.</li>
+            <li>
+              In an emergency, call{" "}
+              <a href="tel:112" className="font-bold text-primary underline underline-offset-4">
+                112
+              </a>
+              .
+            </li>
+          </ul>
+        </section>
+      </EventDetails>
+    </div>
+  );
+}

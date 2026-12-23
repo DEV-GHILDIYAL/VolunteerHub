@@ -1,0 +1,102 @@
+# The production shape: no service opens a port to the outside.
+# Local ports live in compose.override.yaml, which Docker loads on its own.
+# On the server, set APP_IMAGE and MIGRATE_IMAGE to the images built by CI, then:
+# docker compose -f compose.yaml --profile tunnel up -d --no-build
+name: volunteerhub
+
+x-logging: &logging
+  driver: local
+  options: { max-size: 10m, max-file: "5" }
+
+services:
+  db:
+    image: postgres:18-alpine
+    # Terse errors keep row values, which can be personal data, out of the log.
+    command: [postgres, -c, log_error_verbosity=terse]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    mem_limit: 768m
+    logging: *logging
+    environment:
+      POSTGRES_USER: volunteerhub_owner
+      POSTGRES_DB: volunteerhub
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?run node scripts/setup-env.mjs}
+    volumes:
+      - db-data:/var/lib/postgresql
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U volunteerhub_owner -d volunteerhub]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: { context: ., target: migrate }
+    image: ${MIGRATE_IMAGE:-volunteerhub-migrate:local}
+    mem_limit: 256m
+    logging: *logging
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      MIGRATION_DATABASE_URL: postgres://volunteerhub_owner:${DB_OWNER_PASSWORD}@db:5432/volunteerhub
+      APP_DATABASE_PASSWORD: ${DB_APP_PASSWORD:?run node scripts/setup-env.mjs}
+      AUTH_DATABASE_PASSWORD: ${DB_AUTH_PASSWORD:?run node scripts/setup-env.mjs}
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+
+  app:
+    build: { context: ., target: app }
+    image: ${APP_IMAGE:-volunteerhub-app:local}
+    mem_limit: 512m
+    logging: *logging
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: ["/tmp:size=64m", "/app/.next/cache:uid=1000,gid=1000,size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      DATABASE_URL: postgres://volunteerhub_app:${DB_APP_PASSWORD}@db:5432/volunteerhub
+      AUTH_DATABASE_URL: postgres://volunteerhub_auth:${DB_AUTH_PASSWORD}@db:5432/volunteerhub
+      AUTH_SECRET: ${AUTH_SECRET:?run node scripts/setup-env.mjs}
+      # On the server this must start with https://, which also makes the login cookie secure-only.
+      SITE_URL: ${SITE_URL:?run node scripts/setup-env.mjs}
+      # On the server use smtps://, so email and its password travel encrypted.
+      SMTP_URL: ${SMTP_URL:?run node scripts/setup-env.mjs}
+      MAIL_FROM: ${MAIL_FROM:?run node scripts/setup-env.mjs}
+    networks: [data, web]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    profiles: [tunnel]
+    restart: unless-stopped
+    mem_limit: 128m
+    logging: *logging
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks: [web]
+    depends_on:
+      app: { condition: service_healthy }
+
+networks:
+  data:
+    internal: true
+  # The private subnet reaches the internet over IPv6 only.
+  web:
+    enable_ipv6: true
+
+volumes:
+  db-data:

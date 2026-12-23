@@ -1,0 +1,12 @@
+.git
+.next
+.claude
+.github
+.env*
+node_modules
+docs
+e2e
+tests
+test-results
+playwright-report
+coverage

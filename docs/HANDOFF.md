@@ -1,0 +1,187 @@
+# VolunteerHub: ab tak ka kaam
+
+Date: 23 December 2026. Ye document naye Claude (ya kisi designer/developer) ke liye hai, taaki wo yahin se kaam aage badha sake.
+
+**Agla kaam: Phase 5, attendance aur rewards.** Phase 4 (volunteers) aur naya look (home, events, event page, My events) ban chuke hain. Login, NGO aur admin pages ko naye colours aur font mile hain, par unka layout purana hai. Neeche Design section ke purane colours ab `app/globals.css` se alag hain; sahi wahi file hai.
+
+## Claude Desktop mein pehla message
+
+Ise copy karo aur apni images saath mein lagao:
+
+> Ye document padho. VolunteerHub ka design dobara banana hai: professional, business-level, public website. Main reference images de raha hu, look unke hisaab se rakhna. Colours: cool steel grey, midnight charcoal, aur vibrant coral orange sirf chhote highlight ke liye. Pehle sirf home page ka design desktop aur mobile dono mein dikhao. Mere haan bolne ke baad baaki pages banana. Mujhse simple Hinglish mein baat karna.
+
+Saath mein ye dena:
+
+1. Ye file.
+2. Apni images. Har ek ke saath likho: "aisa look chahiye" ya "ye photo website pe lagani hai".
+3. `docs/screenshots` ki images, taaki pata chale abhi kaisa dikhta hai.
+4. Code bhi badalwana hai toh project folder `C:\DEV\GithubRepo\VolunteerHub` ka access. `.env` file kabhi mat dena, usme passwords hain.
+
+## Website kya hai
+
+NGO apne volunteering events post karte hain, log unhe dhoondh ke join karte hain. NGO attendance verify karta hai aur volunteer ko verified hours, badge aur certificate milte hain.
+
+- Pehle India, baad mein worldwide.
+- Website sabke liye hai. **Public pages pe school, students ya pilot ka zikr nahi.**
+- Admin har NGO ke documents check karta hai, tabhi wo event post kar sakta hai.
+- Website ka text abhi English mein hai.
+
+## Kya ban chuka hai
+
+Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
+
+| Phase | Haalat |
+|---|---|
+| 0. Setup | Computer pe Docker mein chal raha hai. GitHub ke automatic tests aur AWS abhi try nahi hue |
+| 1. Accounts | Bana hai: sign-up, email confirm, login, password reset, admin ka two-factor |
+| 2. NGO verification | Bana hai: NGO form, document upload, admin review, emails |
+| 3. Events | Bana hai: create, edit, cancel, admin check, public event list, event page, NGO page |
+| 4. Volunteers | Bana hai: pasand, sujhav, join (turant ya NGO ke haan se), waiting list, emails, reminders. Baaki: NGO ke apne 3 sawaal, skills, aur feedback (attendance ke baad) |
+| 5. Attendance + rewards | Baaki |
+| 6. Gallery | Baaki: event photos, private aur public |
+| 7. Safety + privacy | Baaki: report button, data delete |
+| 8. School feature | Baaki |
+| 9. Pilot | Baaki |
+| 10. Public launch | Baaki |
+
+**Hours, badges aur certificates abhi nahi chalte.** Home page pe unpe "Coming soon" likha hai.
+
+### Phase 4 kaise chalta hai
+
+- Join, leave, NGO ka faisla aur waiting list database functions mein hain (`db/migrations/0008_volunteers.sql`). Wo event ko lock karte hain, isliye capacity se zyada log confirm nahi ho sakte.
+- Emails pehle `auth.mail` table mein lagte hain. `lib/mail.ts` har 3 second mein unhe bhejta hai; `instrumentation.ts` use server ke saath chalu karta hai. Reminder 48 aur 3 ghante pehle jata hai.
+- Volunteer ka phone aur emergency contact NGO ko sirf confirm hone pe dikhta hai, event ke 7 din baad tak.
+- Last time to join ke baad waiting list se koi apne aap confirm nahi hota.
+
+## Pages jo bane hain
+
+| Kiske liye | Page | Address |
+|---|---|---|
+| Sab | Home | `/` |
+| Sab | Events ki list, filters ke saath | `/events` |
+| Sab | Ek event | `/events/[id]` |
+| Sab | NGO ka public page | `/ngos/[id]` |
+| Sab | Sign up, login | `/sign-up`, `/login` |
+| Sab | Email confirm, password reset | `/confirm-email`, `/forgot-password`, `/reset-password` |
+| Sab | Terms, Privacy (draft, vakil ko dikhane hain) | `/terms`, `/privacy` |
+| Login ke baad | Mera account | `/account` |
+| Login ke baad | Mere events, pasand aur contacts | `/my-events`, `/account/volunteer` |
+| NGO | Ek event ke volunteers | `/ngo/events/[id]/volunteers` |
+| NGO | Registration aur status | `/ngo`, `/ngo/details`, `/ngo/contact`, `/ngo/documents` |
+| NGO | Apne events | `/ngo/events`, `/ngo/events/new`, `/ngo/events/[id]`, `/ngo/events/[id]/edit` |
+| Admin | Dashboard aur review | `/admin`, `/admin/ngos/[id]`, `/admin/events/[id]` |
+
+### Home page pe abhi kya hai
+
+1. Heading "Give your time to an NGO you can trust.", do links (Create your account, Browse events), aur badhte paudhe ki drawing: 5, 15, 30, 50 hours ke rewards.
+2. How volunteering works: 4 steps aur ek sample attendance sheet.
+3. What we check before an NGO can post: 4 checks.
+4. Know what you are joining: safety ki 4 baatein, dark background pe.
+
+## Design
+
+### Owner kya chahta hai
+
+- Professional, business-level look. "Kaam chalau" nahi.
+- Colours: **cool steel grey, midnight charcoal, aur vibrant coral orange**. Coral "cherry on top" hai, yaani thoda sa.
+- Pehle teal aur marigold colours the. Unpe wapas nahi jaana.
+
+### Abhi kya kami hai
+
+- Poori website pe ek bhi photo nahi hai. Sirf logo, icons aur paudhe ki drawing hai.
+- Zyadatar pages sirf text, forms aur lists hain, isliye khaali aur feeke lagte hain.
+- Events ki list mein image ki jagah nahi hai. NGO event ki photo upload bhi nahi kar sakta; ye feature gallery ke saath aana hai.
+
+### Abhi ke colours
+
+| Kaam | Colour |
+|---|---|
+| Page background | `#F4F6F8` |
+| Cards | `#FFFFFF` |
+| Halka steel grey | `#E9EDF1`, `#E0E6EC` |
+| Patli lines | `#CFD6DD` |
+| Input ki border | `#6B7885` |
+| Text | `#1A2028` |
+| Halka text | `#4D5965` |
+| Button, midnight charcoal | `#252E39`, hover `#3A4654`, dabane pe `#12171D` |
+| Coral orange | `#FF6B45` |
+| Success | `#2B6B2F` on `#EAF4E8` |
+| Warning | `#855000` on `#FFF3D9` |
+| Error | `#B3261E` on `#FCECEA` |
+
+Coral pe safed text ya safed pe coral ka chhota text mat lagana: contrast kam hai, padhne mein dikkat hogi. Coral ke upar charcoal text theek hai (4.87).
+
+### Kya badal sakte hain
+
+Layout, sections, images, font, corners, shadows, home page ka text, logo, paudhe ki drawing: sab. `docs/PLAN.md` ke design rules (section 12) purane design ke hain; owner ki images unse upar hain.
+
+### Kya nahi badalna
+
+- Nakli numbers, nakli reviews ya nakli partner logos nahi.
+- Jo feature bana nahi hai, use aise mat dikhana jaise wo chal raha ho.
+- Photo wahi jiska use karne ka haq ho. AI se bane logon ko asli volunteer bata ke mat dikhana.
+- Har input ka naam dikhna chahiye. Status mein icon aur shabd dono, sirf colour nahi.
+- Buttons mobile pe kam se kam 44px. 360px chaudi screen pe page side mein scroll na ho.
+- Text ka contrast kam se kam 4.5.
+- Forms ke fields, unke `name` aur unke actions waise hi rahein, warna save hona band ho jayega.
+
+### Images lagane ke liye
+
+| Jagah | Size (shuruaat ke liye) |
+|---|---|
+| Home ki badi photo | 1920 x 1080 |
+| Home ke sections | 1200 x 800 |
+| Event card | 800 x 500 |
+
+Images `public` folder mein rakho aur Next.js ka `Image` component use karo. Doosri website ki image ka link nahi chalega, security rule use rokta hai.
+
+## Developer ke liye
+
+- Next.js 16.5.3, React 19, TypeScript 6, Tailwind CSS 4, PostgreSQL 18, Better Auth, Docker. Next.js 16.5.2 se neeche kabhi nahi.
+- Chalane ka aur tests ka tareeka `README.md` mein hai. Site: `http://localhost:3000`. Test emails: `http://localhost:8025`.
+
+| Kya badalna hai | File |
+|---|---|
+| Saare colours | `app/globals.css` |
+| Home page | `app/page.tsx` |
+| Header, footer, logo | `components/site-header.tsx`, `components/site-footer.tsx`, `components/logo.tsx` |
+| Font | `app/layout.tsx` |
+| Forms ka look | `components/form.tsx`, `components/form-page.tsx` |
+| Event ki list aur details | `components/event-rows.tsx`, `components/event-details.tsx` |
+| Browser icon, email ke colours | `app/icon.svg`, `lib/email.ts` |
+
+**Design karte waqt inhe mat chhedna:** `db`, `proxy.ts`, `app/api`, `lib` (email ke colours chhod ke), aur `actions` wali files. Inme security hai.
+
+- `proxy.ts` ke security rule ki wajah se JSX mein `style={...}` kaam nahi karega. Tailwind classes use karo. Bahar ke scripts, fonts aur images bhi band hain.
+- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0009_...sql` mein jayega.
+- Look badalne pe kuch browser tests ka text ya jagah badalni padegi, jaise paudhe wala test. Security ke tests mat hatana.
+
+### Security mein kya laga hai
+
+- Database khud har user ka data alag rakhta hai (Row Level Security).
+- 10 galat password pe login 15 minute band. Ek address se bahut zyada login requests bhi rukti hain.
+- Admin area two-factor ke bina nahi khulta. Koi website se khud ko admin nahi bana sakta.
+- NGO ke documents private hain. Naye NGO ke pehle 3 events admin check karta hai.
+- Phase 3 ke review mein 7 kamiyan mili thi. 6 theek ki gayi; saatvi (kai accounts milke upload rok sakte hain) kam hui hai, khatam nahi.
+
+### Hosting ka plan
+
+AWS Mumbai mein ek chhota server, private subnet mein, Docker ke saath, Cloudflare ke peeche. Andaaza lagbhag $13 mahina. $65 wala plan owner ne mana kiya hai. **Abhi kuch deploy nahi hua.**
+
+## Abhi adhura kya hai
+
+1. **Tests:** Phase 4 ke baad 90 database/unit tests aur 78 browser tests ek alag copy pe pass hue (23 December). Is computer ke Docker pe abhi chalane hain.
+2. **Git:** kuch bhi commit ya push nahi hua. Saara kaam sirf is computer pe hai.
+3. **Test data:** database mein tests ke nakli accounts aur NGOs hain (`@example.test` email, "Beach Trust ..." naam). Launch se pehle hatane hain. Ek account aur hai jo test ka nahi hai, use mat hatana.
+4. **Login ke extra kaam:** Google login, bot check (Turnstile), password badalna, naam badalna.
+5. **Files:** NGO documents abhi database mein hain, total 5 GB tak. Virus check nahi hai.
+6. **Backup:** backup aur restore abhi try nahi hua.
+
+Poora plan, NGO verification ke rules, rewards, gallery, school aur donation: `docs/PLAN.md`.
+
+## Screenshots
+
+`docs/screenshots` mein:
+
+- `home`, `events`, `signup`: naye colours, desktop aur mobile.
+- `andar-ke-pages-1` aur `andar-ke-pages-2`: NGO, admin aur event pages. Ye **purane teal colours** mein hain; layout wahi hai, colours ab badal chuke hain. Inme dikh raha data nakli hai.

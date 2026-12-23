@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* The only place colours are defined. Contrast ratios are in docs/PLAN.md. */
+@theme {
+  --color-*: initial;
+  --color-page: #eef0f2;
+  --color-surface: #ffffff;
+  --color-subtle: #e4e8eb;
+  --color-line: #cfd6dd;
+  --color-control: #67727d;
+  --color-ink: #17191c;
+  --color-muted: #454d55;
+  --color-primary: #17191c;
+  --color-primary-hover: #353b42;
+  --color-primary-active: #000000;
+  --color-primary-tint: #e0e6ec;
+  --color-primary-raised: #292d32;
+  --color-primary-badge: #454c54;
+  --color-on-primary: #ffffff;
+  --color-on-primary-muted: #c3cad1;
+  --color-steel: #929da7;
+  --color-accent: #ff4b32;
+  /* For large text only: 3:1 on the light part of the hero. */
+  --color-accent-strong: #e23a21;
+  --color-success: #2b6b2f;
+  --color-success-tint: #eaf4e8;
+  --color-warning: #855000;
+  --color-warning-tint: #fff3d9;
+  --color-error: #b3261e;
+  --color-error-tint: #fcecea;
+
+  --font-sans: var(--font-inter-tight), var(--font-mukta), system-ui, sans-serif;
+  --radius-lg: 12px;
+  --radius-sm: 4px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-padding-top: 1.5rem;
+  }
+  body {
+    @apply bg-page text-ink text-base leading-relaxed antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-bold leading-tight text-balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-on-primary);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  .hero-sky {
+    background:
+      radial-gradient(90% 70% at 78% 108%, #ff4b32 0%, rgb(255 75 50 / 0.62) 34%, rgb(255 75 50 / 0) 74%),
+      linear-gradient(180deg, #cfd5db 0%, #e6e9ec 48%, #f3e4e0 100%);
+  }
+  .ngo-glow {
+    background:
+      radial-gradient(70% 130% at 88% 110%, #ff4b32 0%, rgb(255 75 50 / 0.5) 36%, rgb(255 75 50 / 0) 72%),
+      var(--color-primary);
+  }
+}

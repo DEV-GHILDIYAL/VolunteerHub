@@ -1,0 +1,66 @@
+"use server";
+
+import { emailsOf } from "@/lib/auth";
+import { sendEmail } from "@/lib/email";
+import { parseEventReview, type EventDecision } from "@/lib/event";
+import { parseReview, type Decision } from "@/lib/ngo";
+import { change } from "@/lib/ngo-server";
+import { requireAdmin } from "@/lib/session";
+
+// The reason stays on the site: emails never carry text that someone typed.
+type News = [subject: string, text: string];
+const news: Record<Decision, News> = {
+  verified: ["Your NGO is verified", "We checked your NGO and approved it. Your page shows how long the approval lasts."],
+  changes_requested: ["Your NGO application needs changes", "We looked at your application and need something changed. Your page says what."],
+  rejected: ["Your NGO was not approved", "We could not approve your NGO. Your page gives the reason, and how to appeal if you still can."],
+  suspended: ["Your NGO is suspended", "Your NGO cannot post events for now. Your page gives the reason."],
+  reinstated: ["Your NGO is no longer suspended", "The suspension of your NGO has ended. Your page shows its status."],
+};
+
+const eventNews: Record<EventDecision, News> = {
+  approved: ["Your event is published", "We checked your event, and everyone can see it now."],
+  returned: ["Your event needs changes", "We read your event and need something changed before it can be published. Its page says what."],
+  suspended: ["Your event is hidden", "Visitors cannot see your event any more. Its page gives the reason."],
+  reinstated: ["Your event is visible again", "Visitors can see your event again."],
+};
+
+export async function review(id: string, submittedAt: string, data: FormData) {
+  const admin = await requireAdmin();
+  let told: { owner: string; decision: Decision } | undefined;
+  const problem = await change(admin.id, async (client) => {
+    const { decision, checks, reason, notes } = parseReview(data);
+    const { rows } = await client.query<{ owner: string }>("select public.review_ngo($1, $2, $3, $4, $5, $6) as owner", [
+      id,
+      submittedAt,
+      decision,
+      checks,
+      reason,
+      notes,
+    ]);
+    told = { owner: rows[0]!.owner, decision };
+  });
+  if (!problem && told) tellOwner(told.owner, news[told.decision], "Open your NGO page", "/ngo");
+  return problem;
+}
+
+export async function reviewEvent(id: string, sentAt: string | null, data: FormData) {
+  const admin = await requireAdmin();
+  let told: { owner: string; decision: EventDecision } | undefined;
+  const problem = await change(admin.id, async (client) => {
+    const { decision, reason } = parseEventReview(data);
+    const { rows } = await client.query<{ owner: string }>("select public.review_event($1, $2, $3, $4) as owner", [id, sentAt, decision, reason]);
+    told = { owner: rows[0]!.owner, decision };
+  });
+  if (!problem && told) tellOwner(told.owner, eventNews[told.decision], "Open your event", `/ngo/events/${id}`);
+  return problem;
+}
+
+/** Nobody waits for the email, and a decision stands even if it cannot be sent. */
+function tellOwner(owner: string, [subject, text]: News, button: string, path: string) {
+  void emailsOf([owner])
+    .then(async (emails) => {
+      const to = emails.get(owner);
+      if (to) await sendEmail({ to, subject, text, button, url: `${process.env.SITE_URL}${path}` });
+    })
+    .catch(() => console.error("An NGO was not told about a decision"));
+}
