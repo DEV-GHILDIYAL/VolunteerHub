@@ -42,6 +42,12 @@ export async function removeDocument(id: string) {
   return change(user.id, (client) => client.query("select public.remove_document($1)", [id]));
 }
 
+export async function removePicture(id: string) {
+  const user = await actionUser();
+  if (!user) return loggedOut;
+  return change(user.id, (client) => client.query("select public.remove_picture($1)", [id]));
+}
+
 export async function sendApplication(data: FormData) {
   const user = await actionUser();
   if (!user) return loggedOut;

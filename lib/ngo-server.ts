@@ -56,6 +56,7 @@ const messages: Record<string, string> = {
   NOT_COMPLETE: "Something required is still missing. Check the details, contact and documents.",
   EXPIRED: "This registration has expired.",
   BAD_FILE: "This file is not a PDF, JPG or PNG.",
+  BAD_PICTURE: "This is not a JPG, PNG or WebP picture. Choose another one.",
   TOO_BIG: "This file is larger than 5 MB.",
   STORAGE_FULL: "We cannot take more files right now. Try again tomorrow.",
   NOT_ALLOWED: "You cannot do this.",

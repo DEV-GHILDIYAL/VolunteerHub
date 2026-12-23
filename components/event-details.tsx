@@ -35,17 +35,17 @@ export function EventDetails({ event, panel, children }: { event: Event; panel?:
       </>,
     ]);
   }
-  rows.push(
+  rows.push(["Last time to join", formatMoment(event.closes_at)], ["Minimum age", event.minimum_age]);
+  if (event.languages.length) rows.push(["Languages", event.languages.join(", ")]);
+  // On a phone the first rows stand above the text, and people want to read about the work soon.
+  const more: [string, ReactNode][] = [
     ["Cause", event.cause],
     ["Volunteers needed", event.capacity],
     ["How volunteers get a place", joinTypes[event.join_type]],
-    ["Last time to join", formatMoment(event.closes_at)],
-    ["Minimum age", event.minimum_age],
-  );
+  ];
   if (event.mode === "in_person") {
-    rows.push(["Risks", event.risks], ["First aid", event.first_aid], ["Facilities for women", event.women_facilities]);
+    more.push(["Risks", event.risks], ["First aid", event.first_aid], ["Facilities for women", event.women_facilities]);
   }
-  if (event.languages.length) rows.push(["Languages", event.languages.join(", ")]);
 
   return (
     <div className="mt-8 grid gap-10 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
@@ -59,6 +59,10 @@ export function EventDetails({ event, panel, children }: { event: Event; panel?:
         <Part title="What to bring">{event.bring}</Part>
         <Part title="What the NGO provides">{event.provided}</Part>
         <Part title="Access for disabled people">{event.accessibility}</Part>
+        <section>
+          <h2 className="text-2xl">Good to know</h2>
+          <Facts rows={more} />
+        </section>
         {children}
       </div>
     </div>

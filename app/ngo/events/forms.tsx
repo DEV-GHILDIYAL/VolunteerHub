@@ -21,7 +21,7 @@ export function EventForm({ event, opened, now, draft }: EventFormProps) {
     <Form
       submit={opened ? "Save the changes" : "Save and preview"}
       onSubmit={async (data) => {
-        const result = await saveEvent(opened ?? null, data);
+        const result = await saveEvent(opened ?? null, data, opened ? undefined : event?.id);
         if ("error" in result) return result.error;
         if (draft) forgetDraft(draft);
         leaveTo(`/ngo/events/${result.id}${opened ? "?saved=1" : ""}`);

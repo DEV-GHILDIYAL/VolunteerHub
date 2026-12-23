@@ -14,7 +14,7 @@ const allowed = async (userId: string) => (await consume(`event:${userId}`, { wi
 const tell = (admins: string[]) => void tellAdmins(admins, "event").catch(() => console.error("Admins were not told about an event"));
 
 /** Without `opened` it creates a draft. Its version is the one that the form showed. Returns the event's id, or what went wrong. */
-export async function saveEvent(opened: { id: string; version: number } | null, data: FormData): Promise<{ id: string } | { error: string }> {
+export async function saveEvent(opened: { id: string; version: number } | null, data: FormData, copied?: string): Promise<{ id: string } | { error: string }> {
   const user = await actionUser();
   if (!user) return { error: loggedOut };
   if (!(await allowed(user.id))) return { error: tooMany };
@@ -25,6 +25,7 @@ export async function saveEvent(opened: { id: string; version: number } | null, 
     const event = { ...parseEvent(data, new Date(), before), version: opened?.version };
     const { rows } = await client.query("select * from public.save_event($1, $2)", [opened?.id, JSON.stringify(event)]);
     saved = rows[0];
+    if (!opened && copied && isId(String(copied))) await client.query("select public.copy_picture($1, $2)", [copied, rows[0].id]);
   });
   if (error || !saved) return { error: error ?? "Something went wrong on our side. Try again in a minute." };
   if (saved.tell) tell(saved.tell);

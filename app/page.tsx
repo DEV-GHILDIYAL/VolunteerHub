@@ -2,6 +2,8 @@ import { ArrowRight } from "lucide-react";
 import { Bloom, BloomDefs } from "@/components/bloom";
 import { CertificatePicture } from "@/components/certificate-picture";
 import { EventCards } from "@/components/event-cards";
+import { NgoCards } from "@/components/ngo-cards";
+import { publicNgos } from "@/lib/public-server";
 import { publicEvents } from "@/lib/event-server";
 import { getSession } from "@/lib/session";
 import Link from "next/link";
@@ -41,7 +43,7 @@ const heading = "text-4xl leading-none tracking-tighter sm:text-5xl lg:text-6xl"
 const pill = "inline-flex min-h-14 items-center gap-3 rounded-full px-6 text-lg font-semibold";
 
 export default async function Home() {
-  const [session, { events }] = await Promise.all([getSession(), publicEvents({ page: 1, open: true })]);
+  const [session, { events }, { ngos }] = await Promise.all([getSession(), publicEvents({ page: 1, open: true }), publicNgos(1, 6)]);
   return (
     <>
       <BloomDefs />
@@ -87,6 +89,23 @@ export default async function Home() {
             </div>
             <div className="mt-8">
               <EventCards events={events.slice(0, 3)} three />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* One or two would look like less than there is. */}
+      {ngos.length > 2 && (
+        <section id="checked-ngos" className="bg-subtle">
+          <div className={`${wrap} ${band}`}>
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+              <h2 className={heading}>NGOs we have checked</h2>
+              <Link href="/ngos" className="inline-flex min-h-11 items-center text-lg font-medium underline underline-offset-4">
+                See all NGOs
+              </Link>
+            </div>
+            <div className="mt-8">
+              <NgoCards ngos={ngos} />
             </div>
           </div>
         </section>

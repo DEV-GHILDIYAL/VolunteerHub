@@ -74,6 +74,11 @@ const reviewedDefinerFunctions = [
   "public.recent_log",
   "public.set_pause",
   "public.my_data",
+  "public.save_picture",
+  "public.remove_picture",
+  "public.copy_picture",
+  "public.review_picture",
+  "public.public_ngos",
 ];
 const appSchemas = `n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg\\_%' and has_schema_privilege(n.oid, 'usage')`;
 

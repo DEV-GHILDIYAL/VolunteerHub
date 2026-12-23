@@ -37,6 +37,11 @@ export default async function NgoEventsPage() {
             : "Your NGO is not approved right now, so visitors cannot see its events and you cannot add any."}
         </p>
       )}
+      {can && (
+        <Link href="/ngo/pictures" className="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+          Logo and cover picture
+        </Link>
+      )}
       <div className="mt-8">
         {events.length ? (
           <EventRows events={events} base="/ngo/events" work={work} />

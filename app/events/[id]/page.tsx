@@ -6,11 +6,14 @@ import type { ReactNode } from "react";
 import { EventDetails } from "@/components/event-details";
 import { Facts } from "@/components/facts";
 import { LeaveButton } from "@/components/leave-button";
+import { EventPicture, NgoLogo } from "@/components/picture";
 import { Share } from "@/components/share";
 import { Standing } from "@/components/standing";
 import { dateBlock, formatMoment, formatTimes, placesLeft } from "@/lib/event";
-import { isId, myEvent, publicEvent, type Event } from "@/lib/event-server";
+import { isId, myEvent, publicEvent, publicNgo, type Event } from "@/lib/event-server";
 import { formatHours, listCloses } from "@/lib/hours";
+import { formatDate } from "@/lib/ngo";
+import { pictureUrl } from "@/lib/pictures";
 import { getSession } from "@/lib/session";
 import { sharePicture } from "@/lib/share";
 import { isActive } from "@/lib/volunteer";
@@ -40,7 +43,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: event.title,
     description,
-    openGraph: { siteName: "VolunteerHub", type: "website", title: event.title, description, url: `/events/${event.id}`, images: [sharePicture] },
+    openGraph: { siteName: "VolunteerHub", type: "website", title: event.title, description, url: `/events/${event.id}`, images: [event.picture ? { url: pictureUrl(event.picture), alt: "" } : sharePicture] },
   };
 }
 
@@ -230,28 +233,36 @@ async function JoinPanel({ event }: { event: Event }) {
 
 export default async function EventPage(props: Props) {
   const event = await load(props);
+  const ngo = await publicNgo(event.ngo_id);
   const [day, month] = dateBlock(event.starts_at);
   return (
     <div className="mx-auto max-w-6xl px-4 pt-2 pb-16 sm:px-6">
       <Link href="/events" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
         All events
       </Link>
-      <section className="ngo-glow on-dark mt-2 rounded-4xl px-6 py-8 text-on-primary sm:px-10 sm:py-12">
-        <p className="text-7xl leading-none font-bold tracking-tighter sm:text-8xl">
-          {day} <span className="text-3xl tracking-tight">{month}</span>
-        </p>
-        <h1 className="mt-10 max-w-4xl text-4xl leading-none tracking-tighter break-words sm:mt-16 sm:text-6xl">{event.title}</h1>
-        <p className="mt-5 text-lg break-words">
-          {formatTimes(event.starts_at, event.ends_at)}. {event.city ?? "Online"}.
-        </p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-4 text-lg">
-          <Link href={`/ngos/${event.ngo_id}`} className="inline-flex min-h-11 max-w-full items-center font-medium underline underline-offset-4">
-            <span className="min-w-0 break-words">{event.ngo_name}</span>
+      <section className="mt-2 grid overflow-hidden rounded-4xl lg:grid-cols-[1.15fr_1fr]">
+        <div className="relative aspect-2/1 bg-subtle lg:order-last lg:aspect-auto">
+          <EventPicture id={event.picture} cause={event.cause} large />
+          <span className="absolute top-4 left-4 rounded-full bg-surface px-3.5 py-1 font-semibold">{event.cause}</span>
+        </div>
+        <div className="ngo-glow on-dark flex min-w-0 flex-col px-6 py-8 text-on-primary sm:px-10 sm:py-10 lg:min-h-112">
+          <p className="text-7xl leading-none font-bold tracking-tighter sm:text-8xl">
+            {day} <span className="text-3xl tracking-tight">{month}</span>
+          </p>
+          <h1 className="mt-6 text-4xl leading-none tracking-tighter break-words sm:text-6xl lg:mt-auto lg:pt-8 lg:text-5xl xl:text-6xl">{event.title}</h1>
+          <p className="mt-4 text-lg break-words">
+            {formatTimes(event.starts_at, event.ends_at)}. {event.city ?? "Online"}.
+          </p>
+          <Link href={`/ngos/${event.ngo_id}`} className="group mt-5 flex min-h-11 max-w-full items-center gap-3">
+            <NgoLogo id={event.logo} name={event.ngo_name} size="md" />
+            <span className="min-w-0">
+              <span className="block text-lg leading-tight font-semibold break-words underline underline-offset-4 group-hover:decoration-2">{event.ngo_name}</span>
+              <span className="mt-1 inline-flex items-center gap-1.5">
+                <BadgeCheck className="size-4 shrink-0" aria-hidden="true" /> Checked NGO
+              </span>
+            </span>
           </Link>
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <BadgeCheck className="size-5" aria-hidden="true" /> Checked NGO
-          </span>
-        </p>
+        </div>
       </section>
       {event.status === "cancelled" && (
         <section className="mt-6 rounded-3xl bg-error-tint px-6 py-5">
@@ -262,6 +273,22 @@ export default async function EventPage(props: Props) {
       <EventDetails event={event} panel={event.status === "published" && <JoinPanel event={event} />}>
         {event.status === "published" && event.starts_at > new Date() && (
           <Share text={`${event.title}\n${inShort(event)}\nBy ${event.ngo_name}`} url={`${process.env.SITE_URL}/events/${event.id}`} />
+        )}
+        {ngo && (
+          <section className="rounded-3xl bg-surface p-6">
+            <h2 className="text-2xl">Who runs it</h2>
+            <div className="mt-4 flex items-center gap-4">
+              <NgoLogo id={event.logo} name={ngo.legal_name} size="md" />
+              <p className="min-w-0">
+                <span className="block text-lg leading-tight font-bold break-words">{ngo.legal_name}</span>
+                <span className="text-muted">We checked it on {formatDate(ngo.checked_at)}</span>
+              </p>
+            </div>
+            <p className="mt-4 line-clamp-4 max-w-prose break-words">{ngo.description}</p>
+            <Link href={`/ngos/${ngo.id}`} className="mt-2 inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+              Its events and what we checked
+            </Link>
+          </section>
         )}
         <section className="border-t border-line pt-8">
           <h2 className="text-2xl">Before you go</h2>

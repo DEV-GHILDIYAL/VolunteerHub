@@ -8,6 +8,11 @@ export function SiteFooter() {
         <Logo />
         <ul className="flex flex-wrap gap-x-6">
           <li>
+            <Link href="/ngos" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:decoration-2">
+              NGOs
+            </Link>
+          </li>
+          <li>
             <Link href="/terms" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:decoration-2">
               Terms
             </Link>

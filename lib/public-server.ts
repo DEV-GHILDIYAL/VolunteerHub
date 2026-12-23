@@ -28,3 +28,15 @@ export const pastEvents = (ngoId: string) =>
         )
       ).rows,
   );
+
+export type NgoSummary = { id: string; legal_name: string; state: string; causes: string[]; coming: number; past: number; logo: string | null };
+/** Checked NGOs, those with coming events first. One more than a page, to know if there is a next one. */
+export const publicNgos = (page = 1, size = 24) =>
+  asUser("", async (client) => {
+    const { rows } = await client.query<NgoSummary>(
+      `select n.*, (select p.id from public.pictures p where p.ngo_id = n.id and p.kind = 'logo' and p.state = 'live') as logo
+       from public.public_ngos($1, $2) with ordinality as n(id, legal_name, state, causes, coming, past, place) order by n.place`,
+      [size + 1, (page - 1) * size],
+    );
+    return { ngos: rows.slice(0, size), more: rows.length > size };
+  });

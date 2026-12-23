@@ -7,7 +7,9 @@ import { asUser } from "@/lib/db";
 import { waitingEvents } from "@/lib/event-server";
 import { formatDate, kinds } from "@/lib/ngo";
 import type { Ngo } from "@/lib/ngo-server";
+import { waitingPictures } from "@/lib/pictures-server";
 import { requireAdmin } from "@/lib/session";
+import { PictureCheck, PictureQuestions } from "./picture-check";
 import { Pauses } from "./pauses";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -41,7 +43,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const admin = await requireAdmin();
   const { q } = await searchParams;
   const search = typeof q === "string" ? q.trim().slice(0, 100) : "";
-  const { waiting, others, total, events, open, urgent, paused } = await asUser(admin.id, async (client) => {
+  const { waiting, others, total, events, pictures, open, urgent, paused } = await asUser(admin.id, async (client) => {
     // shortcut: 100 rows each, the search finds the rest; add pages when that is not enough
     const list = async (where: string, order: string, values: string[] = []) =>
       (
@@ -57,6 +59,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       others: await list("status <> 'submitted' and strpos(lower(legal_name), lower($1)) > 0", "desc", [search]),
       total: count.rows[0]!.total,
       events: await waitingEvents(client),
+      pictures: await waitingPictures(client),
       ...(await client.query<{ open: number; urgent: number }>("select count(*)::int as open, count(*) filter (where urgent)::int as urgent from public.all_reports(true)")).rows[0]!,
       paused: (await client.query<{ what: string }>("select what from public.pauses")).rows.map(({ what }) => what),
     };
@@ -78,6 +81,21 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <div className="mt-4">
           <EventRows events={events} base="/admin/events" />
         </div>
+      ) : (
+        <p className="mt-2 text-muted">None are waiting.</p>
+      )}
+      <h2 className="mt-10 text-2xl">Pictures waiting for a check</h2>
+      {pictures.length ? (
+        <>
+          <PictureQuestions />
+          <ul className="mt-4 grid gap-8 sm:grid-cols-2">
+            {pictures.map((picture) => (
+              <li key={picture.id} className="min-w-0">
+                <PictureCheck picture={picture} back="/admin" canApprove />
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <p className="mt-2 text-muted">None are waiting.</p>
       )}

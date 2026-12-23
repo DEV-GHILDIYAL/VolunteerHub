@@ -66,6 +66,24 @@ export async function reviewEvent(id: string, sentAt: string | null, data: FormD
   return problem;
 }
 
+/** Lets a waiting picture go online, or takes one away with a reason. */
+export async function reviewPicture(id: string, ok: boolean, data: FormData) {
+  if (!(await actionUser())) return loggedOut;
+  const admin = await requireAdmin();
+  let owner = "";
+  const problem = await change(admin.id, async (client) => {
+    const reason = ok ? null : text(data, "reason", "The reason", 500, { lines: true });
+    owner = (await client.query("select public.review_picture($1, $2, $3) as owner", [id, ok, reason])).rows[0].owner;
+  });
+  if (!problem) {
+    const said: News = ok
+      ? ["Your picture is online", "We looked at your picture, and everyone can see it now."]
+      : ["Your picture was not accepted", "We took your picture away. The page where you uploaded it says why, and you can choose another one."];
+    tellOwner(owner, said, "Open your NGO page", "/ngo");
+  }
+  return problem;
+}
+
 /** For one person, or for "everyone" at the event. */
 export async function revokeHours(id: string, data: FormData) {
   if (!(await actionUser())) return loggedOut;

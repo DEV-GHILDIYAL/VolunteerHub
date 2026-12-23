@@ -27,6 +27,7 @@ const sections = [
       "Describe the work honestly, keep volunteers safe and name someone who is in charge at every event.",
       "Never hold an event at a private home.",
       "Until three of your events have taken place, we check each new one before it is public. After that, if you cancel an event, everyone can read the reason you give.",
+      "Upload only pictures that belong to you. Ask people before you show their faces, and never show the face of a child.",
       "Never ask volunteers for money, and use their details only for the event they joined.",
       "Answer complaints, and tell us when the NGO’s details change.",
     ],

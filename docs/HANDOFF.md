@@ -38,11 +38,21 @@ Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
 | 3. Events | Bana hai: create, edit, cancel, admin check, public event list, event page, NGO page |
 | 4. Volunteers | Bana hai: pasand, sujhav, join (turant ya NGO ke haan se), waiting list, emails, reminders. Baaki: NGO ke apne 3 sawaal aur skills |
 | 5. Attendance + rewards | Bana hai: attendance list, verified hours, badges, certificates, certificate check, feedback, admin hours wapas le sakta hai. Baaki: teacher ka confirm (Phase 8 ke saath) |
-| 6. Gallery | Baaki: event photos, private aur public |
+| 6. Gallery | Thoda bana hai: logo, cover, event ki ek picture, admin check. Baaki: event ke baad ki photos, private aur public album |
 | 7. Safety + privacy | Bana hai: reports, admin queue, account suspend, site ke hisse pause karna, admin log, data ki copy, account delete, purana data apne aap saaf. Baaki: bot check (Turnstile), bina login report, shikayat sunne wale insaan ka naam |
 | 8. School feature | Baaki |
 | 9. Pilot | Baaki |
 | 10. Public launch | Baaki |
+
+### Photos: logo, cover aur event picture (23 December)
+
+- Sab `db/migrations/0014_pictures.sql` mein hai. NGO `/ngo/pictures` pe logo aur cover dalta hai, aur event ke page pe event ki picture.
+- `lib/make-picture.ts` har photo ko `sharp` se naye sire se banata hai (max 1600 x 1200). Isse GPS location aur chhupi cheezein hat jaati hain. Sirf JPG, PNG, WebP. Ek baar mein ek hi photo banti hai, memory bachane ke liye.
+- Naye NGO ki photo admin check tak chhupi rehti hai. Draft ya submitted event ki photo event ke saath approve hoti hai. Admin kisi bhi photo ko kaaran likh ke hata sakta hai, tab file delete ho jaati hai.
+- Photo na ho toh cause ka drawing dikhta hai, aur logo na ho toh naam ke pehle akshar (`components/picture.tsx`).
+- Naya page `/ngos`: saare checked NGOs. Home pe 3 ya zyada NGO hon tabhi unka section aata hai.
+- WhatsApp preview mein event ki photo aati hai.
+- Photos database mein hain, total 4 GB tak. Virus check nahi hai, par file naye sire se banti hai.
 
 ### Simulation: 3 rounds (23 December)
 
@@ -90,7 +100,8 @@ Agents ne ek alag copy pe site todi (breakers) aur alag-alag log banke use ki (s
 | Sab | Home | `/` |
 | Sab | Events ki list, filters ke saath | `/events` |
 | Sab | Ek event | `/events/[id]` |
-| Sab | NGO ka public page | `/ngos/[id]` |
+| Sab | NGOs ki list, ek NGO ka page | `/ngos`, `/ngos/[id]` |
+| NGO | Logo aur cover | `/ngo/pictures` |
 | Sab | Sign up, login | `/sign-up`, `/login` |
 | Sab | Email confirm, password reset | `/confirm-email`, `/forgot-password`, `/reset-password` |
 | Sab | Terms, Privacy (draft, vakil ko dikhane hain) | `/terms`, `/privacy` |
@@ -123,9 +134,8 @@ Agents ne ek alag copy pe site todi (breakers) aur alag-alag log banke use ki (s
 
 ### Abhi kya kami hai
 
-- Poori website pe ek bhi photo nahi hai. Sirf logo, icons aur paudhe ki drawing hai.
+- Photos ab NGO upload kar sakte hain, par home page ke upar abhi bhi drawing hai, asli photo nahi.
 - Zyadatar pages sirf text, forms aur lists hain, isliye khaali aur feeke lagte hain.
-- Events ki list mein image ki jagah nahi hai. NGO event ki photo upload bhi nahi kar sakta; ye feature gallery ke saath aana hai.
 
 ### Abhi ke colours
 
@@ -188,7 +198,7 @@ Images `public` folder mein rakho aur Next.js ka `Image` component use karo. Doo
 **Design karte waqt inhe mat chhedna:** `db`, `proxy.ts`, `app/api`, `lib` (email ke colours chhod ke), aur `actions` wali files. Inme security hai.
 
 - `proxy.ts` ke security rule ki wajah se JSX mein `style={...}` kaam nahi karega. Tailwind classes use karo. Bahar ke scripts, fonts aur images bhi band hain.
-- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0014_...sql` mein jayega.
+- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0015_...sql` mein jayega.
 - Look badalne pe kuch browser tests ka text ya jagah badalni padegi, jaise paudhe wala test. Security ke tests mat hatana.
 
 ### Security mein kya laga hai
@@ -205,7 +215,7 @@ AWS Mumbai mein ek chhota server, private subnet mein, Docker ke saath, Cloudfla
 
 ## Abhi adhura kya hai
 
-1. **Tests:** Simulation ke baad 153 database/unit tests aur 138 browser tests ek alag copy pe pass hue (23 December).
+1. **Tests:** Photos ke baad 163 database/unit tests aur 142 browser tests ek alag copy pe pass hue (23 December).
 2. **Git:** sab kuch local branch `phases-0-to-4` pe commit hai, aur GitHub pe bhi hai. Har naye commit ke baad push karna yaad rakho.
 3. **Test data:** database mein tests ke nakli accounts aur NGOs hain (`@example.test` email, "Beach Trust ..." naam). Launch se pehle hatane hain. Ek account aur hai jo test ka nahi hai, use mat hatana.
 4. **Login ke extra kaam:** Google login, bot check (Turnstile), password badalna, naam badalna.

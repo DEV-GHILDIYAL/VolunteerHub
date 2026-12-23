@@ -4,6 +4,7 @@ import { Logo } from "./logo";
 
 const links = [
   { href: "/events", label: "Events" },
+  { href: "/ngos", label: "NGOs" },
   { href: "/#how", label: "How it works" },
   { href: "/#safety", label: "Safety" },
 ];
@@ -17,8 +18,8 @@ export async function SiteHeader() {
     ? [
         links[0]!,
         { href: "/my-events", label: "My events" },
-        // In the place of "Safety", so the menu still fits a phone.
-        ngo ? { href: ngo.status === "verified" ? "/ngo/events" : "/ngo", label: "Your NGO" } : links[2]!,
+        // Three only, so the menu fits a phone.
+        ngo ? { href: ngo.status === "verified" ? "/ngo/events" : "/ngo", label: "Your NGO" } : links[1]!,
       ]
     : links;
   return (

@@ -9,7 +9,9 @@ import { asUser } from "@/lib/db";
 import { eventsOf, isId } from "@/lib/event-server";
 import { decisions, documents, formatDate, kinds, type Decision, type DocumentKind } from "@/lib/ngo";
 import { ngoById } from "@/lib/ngo-server";
+import { picturesOf } from "@/lib/pictures-server";
 import { requireAdmin } from "@/lib/session";
+import { PictureCheck } from "../../picture-check";
 import { RemoveFile, ReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Check an NGO" };
@@ -34,10 +36,10 @@ export default async function ReviewPage({ params }: PageProps<"/admin/ngos/[id]
       "select id, admin_id, decision, reason, notes, created_at from public.ngo_reviews where ngo_id = $1 order by id desc",
       [id],
     );
-    return { ...application, same: same.rows, reviews: reviews.rows, events: await eventsOf(client, "e.ngo_id = $1", id) };
+    return { ...application, same: same.rows, reviews: reviews.rows, events: await eventsOf(client, "e.ngo_id = $1", id), pictures: await picturesOf(client, { ngo: id }) };
   });
   if (!found) notFound();
-  const { ngo, files, same, reviews, events } = found;
+  const { ngo, files, same, reviews, events, pictures } = found;
   const emails = await emailsOf([ngo.owner_id, ...reviews.flatMap((review) => review.admin_id ?? [])]);
 
   return (
@@ -128,6 +130,17 @@ export default async function ReviewPage({ params }: PageProps<"/admin/ngos/[id]
         <p className="mt-10 font-medium">This is your own NGO, so another admin has to decide.</p>
       ) : (
         <ReviewForm id={ngo.id} status={ngo.status} submittedAt={ngo.submitted_at!} />
+      )}
+
+      {pictures.some(({ state }) => state !== "refused") && (
+        <>
+          <h2 className="mt-10 mb-3 text-2xl">Logo and cover</h2>
+          <div className="grid gap-8 sm:grid-cols-2">
+            {pictures.map((picture) => (
+              <PictureCheck key={picture.id} picture={picture} back={`/admin/ngos/${ngo.id}`} canApprove />
+            ))}
+          </div>
+        </>
       )}
 
       {events.length > 0 && (

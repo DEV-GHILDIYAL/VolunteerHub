@@ -18,6 +18,9 @@ export type EventSummary = {
   confirmed_count: number;
   /** An admin opened the closed attendance list again until then. */
   reopened_until: Date | null;
+  /** The id of the picture that is online, and of the NGO's logo. */
+  picture: string | null;
+  logo: string | null;
   join_type: keyof typeof joinTypes;
   ngo_name: string;
   /** Online, and an admin has to check a change. Only in the list for admins. */
@@ -73,7 +76,9 @@ export type PublicNgo = {
 export const isId = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
 
 const summary = `e.id, e.title, e.cause, e.starts_at, e.ends_at, e.closes_at, e.mode, e.city, e.status, e.capacity, e.confirmed_count,
-  e.reopened_until, e.join_type, n.legal_name as ngo_name`;
+  e.reopened_until, e.join_type, n.legal_name as ngo_name,
+  (select p.id from public.pictures p where p.event_id = e.id and p.state = 'live') as picture,
+  (select p.id from public.pictures p where p.ngo_id = e.ngo_id and p.kind = 'logo' and p.state = 'live') as logo`;
 const full = `${summary}, e.ngo_id, e.description, e.work, e.venue, e.state, e.pin, e.map_url, e.minimum_age,
   e.risks, e.first_aid, e.women_facilities, e.languages, e.bring, e.provided, e.accessibility, e.status_reason, e.reason_public, e.sent_at::text, e.version`;
 

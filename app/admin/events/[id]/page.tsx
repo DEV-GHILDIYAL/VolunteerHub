@@ -9,7 +9,9 @@ import { asUser } from "@/lib/db";
 import { formatMoment, modes } from "@/lib/event";
 import { isId, privateEvent, type PrivateEvent } from "@/lib/event-server";
 import { feedbackOf, hoursOf } from "@/lib/hours-server";
+import { picturesOf } from "@/lib/pictures-server";
 import { requireAdmin } from "@/lib/session";
+import { PictureCheck, PictureQuestions } from "../../picture-check";
 import { HoursCheck } from "./hours-check";
 import { EventReviewForm } from "./review-form";
 
@@ -42,7 +44,11 @@ export default async function EventReviewPage({ params }: PageProps<"/admin/even
   if (!live) notFound();
   const changing = live.status === "published" && !!live.proposed_at;
   const event = (changing && (await asUser(admin.id, (client) => privateEvent(client, id, { proposed: true })))) || live;
-  const [hours, feedback] = await Promise.all([hoursOf(admin.id, event.id), feedbackOf(admin.id, event.id)]);
+  const [hours, feedback, pictures] = await Promise.all([
+    hoursOf(admin.id, event.id),
+    feedbackOf(admin.id, event.id),
+    asUser(admin.id, (client) => picturesOf(client, { event: id })),
+  ]);
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
       <Link href="/admin" className={link}>
@@ -65,6 +71,18 @@ export default async function EventReviewPage({ params }: PageProps<"/admin/even
         </section>
       )}
       {event.status_reason && <p className="mt-4 max-w-prose break-words whitespace-pre-line">Reason: {event.status_reason}</p>}
+      {pictures.some(({ state }) => state !== "refused") && (
+        <section className="mt-8 max-w-2xl">
+          <h2 className="text-2xl">Picture</h2>
+          {event.status === "submitted" && <p className="mt-1">It goes online when you approve the event. If something is wrong with it, refuse it here.</p>}
+          <PictureQuestions />
+          <div className="mt-4 space-y-8">
+            {pictures.map((picture) => (
+              <PictureCheck key={picture.id} picture={picture} back={`/admin/events/${event.id}`} canApprove={event.status === "published"} />
+            ))}
+          </div>
+        </section>
+      )}
       <EventDetails event={event}>
         <section>
           <h2 className="text-2xl">Not shown to visitors</h2>

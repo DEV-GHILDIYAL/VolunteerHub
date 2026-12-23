@@ -6,11 +6,14 @@ import { EventStatus } from "@/components/event-status";
 import { Facts } from "@/components/facts";
 import { Feedback } from "@/components/feedback";
 import { Notice } from "@/components/form";
+import { PictureRules, PictureUpload } from "@/components/picture-upload";
 import { WorkToDo } from "@/components/work-to-do";
 import type { EventStatus as Status } from "@/lib/event";
 import { canEdit, myEvent, myWork } from "@/lib/event-server";
 import { listOpens } from "@/lib/hours";
 import { feedbackOf } from "@/lib/hours-server";
+import { asUser } from "@/lib/db";
+import { picturesOf } from "@/lib/pictures-server";
 import { requireUser } from "@/lib/session";
 import { CancelForm, DeleteDraft, EndForm, PublishForm } from "../forms";
 
@@ -34,6 +37,7 @@ export default async function NgoEventPage({ params, searchParams }: PageProps<"
   const over = event.ends_at <= now;
   const running = event.status === "published" && event.starts_at <= now && !over;
   const work = (await myWork(user.id)).get(event.id);
+  const pictures = await asUser(user.id, (client) => picturesOf(client, { event: event.id }));
   const feedback = over ? await feedbackOf(user.id, event.id) : [];
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
@@ -107,6 +111,12 @@ export default async function NgoEventPage({ params, searchParams }: PageProps<"
           </Link>
           {event.status === "draft" && <DeleteDraft id={event.id} />}
         </div>
+        {!over && (event.status === "draft" || event.status === "submitted" || event.status === "published") && (
+          <section className="space-y-4 border-t border-line pt-6">
+            <PictureUpload kind="event" event={event.id} pictures={pictures} withEvent={event.status !== "published"} />
+            <PictureRules />
+          </section>
+        )}
         {event.status === "draft" && <PublishForm id={event.id} online={event.mode === "online"} />}
       </div>
 

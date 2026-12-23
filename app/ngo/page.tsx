@@ -91,6 +91,16 @@ export default async function NgoPage() {
           Your events
         </Link>
       )}
+      {ngo.status === "verified" && (
+        <p className="flex flex-wrap gap-x-6">
+          <Link href="/ngo/pictures" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+            Logo and cover picture
+          </Link>
+          <Link href={`/ngos/${ngo.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+            Your public page
+          </Link>
+        </p>
+      )}
       {ngo.status_reason && (
         <section className="rounded-lg border border-line bg-surface px-4 py-3">
           <h2 className="text-lg">What the admin wrote</h2>

@@ -35,6 +35,7 @@ const sections = [
     title: "What we store when an NGO posts an event",
     points: [
       "The event’s details, which everyone can see once it is published.",
+      "The pictures it uploads. Everyone can see them once they are online. We make each one anew, so the place where a photo was taken, which phones hide in the file, is removed. A picture we refuse is deleted at once.",
       "The coordinator’s name and phone number, and the link of an online event. The NGO, our admins and volunteers with a confirmed place see these.",
       "A record of who created, changed or cancelled the event.",
       "An event form that an NGO did not finish stays on that device for up to 3 days, without phone numbers. We do not get it.",
