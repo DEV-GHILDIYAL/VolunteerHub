@@ -275,6 +275,48 @@ test("volunteers hear when an NGO is suspended or a returned event is deleted", 
   expect(await mail(id)).toEqual(["cancelled"]);
 });
 
+test("an online event cannot become one in person and show the NGO everyone's phone number", async () => {
+  const id = await newEvent();
+  await change(id, "mode = 'online', venue = null, city = null, state = null, pin = null");
+  await join(asha, id);
+  expect((await list(ngo, id))[0]).toMatchObject({ status: "confirmed", phone: null, emergency_phone: null });
+  const inPerson = "mode = 'in_person', venue = 'x', city = 'x', state = 'x', pin = '403001'";
+  await expect(change(id, inPerson)).rejects.toThrow("MODE_LOCKED");
+  await leave(asha, id);
+  await change(id, inPerson);
+});
+
+test("a newcomer cannot jump the line when an account was deleted", async () => {
+  const gone = randomUUID();
+  await owner.query(`insert into auth."user" (id, name, email, "dateOfBirth") values ($1, 'Gone', $1 || '@example.test', '1990-01-01')`, [gone]);
+  await owner.query("insert into public.volunteer_private values ($1, '9876500000', 'Mother', '9876500001')", [gone]);
+  const id = await newEvent({ capacity: 1 });
+  await join(gone, id);
+  await join(kabir, id);
+  await owner.query(`delete from auth."user" where id = $1`, [gone]);
+  expect(await join(meera, id)).toBe("waitlisted");
+  expect((await mine(kabir, id))!.status).toBe("confirmed");
+});
+
+test("saving an event many times sends one email, ten minutes later", async () => {
+  const id = await newEvent();
+  await join(asha, id);
+  for (const venue of ["A", "B", "C"]) await change(id, `venue = '${venue}'`);
+  const { rows } = await owner.query("select next_try_at > now() + interval '9 minutes' as later from auth.mail where event_id = $1 and kind = 'changed'", [id]);
+  expect(rows).toEqual([{ later: true }]);
+});
+
+test("what someone wrote about their needs is deleted a week after the event", async () => {
+  const id = await newEvent();
+  await join(asha, id, "I use a wheelchair");
+  const needs = async () => (await owner.query("select needs from public.applications where event_id = $1", [id])).rows[0].needs;
+  await auth.query("select auth.queue_reminders()");
+  expect(await needs()).toBe("I use a wheelchair");
+  await change(id, "starts_at = now() - interval '9 days', ends_at = now() - interval '8 days 20 hours', closes_at = now() - interval '9 days'");
+  await auth.query("select auth.queue_reminders()");
+  expect(await needs()).toBe(null);
+});
+
 test("deleting an account frees its place", async () => {
   const gone = randomUUID();
   await owner.query(`insert into auth."user" (id, name, email, "dateOfBirth") values ($1, 'Gone', $1 || '@example.test', '1990-01-01')`, [gone]);

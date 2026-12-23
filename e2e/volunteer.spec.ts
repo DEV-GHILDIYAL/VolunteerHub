@@ -68,6 +68,16 @@ test("volunteers join, wait in line and move up when someone leaves", async ({ p
   await linkFor(request, second, "You have a place now");
   await other.reload();
   await expect(other.getByText("Your place is confirmed")).toBeVisible();
+
+  // An admin hides the event: its page is gone, but the volunteer can still leave.
+  await sql("update public.events set status = 'suspended' where id = $1", [eventId]);
+  expect((await other.goto(`/events/${eventId}`))!.status()).toBe(404);
+  await other.goto("/my-events");
+  await expect(other.getByText("On hold, do not go yet")).toBeVisible();
+  await looksRight(other);
+  await other.getByRole("button", { name: "I can’t make it" }).click();
+  await other.getByRole("button", { name: "Yes, take me off" }).click();
+  await expect(other.getByText("You left")).toBeVisible();
   await secondContext.close();
 });
 

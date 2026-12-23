@@ -80,6 +80,7 @@ const messages: Record<string, string> = {
   BUSY: "You already have a place at another event at this time. Give that one up first.",
   VOLUNTEER_BUSY: "This person now has a place at another event at the same time.",
   EVENT_FULL: "Every place is taken. Raise the number of volunteers first, or put this person on the waiting list.",
+  MODE_LOCKED: "People have joined, so it cannot change between in person and online. Cancel it and make a new event.",
   CAPACITY_TOO_LOW: "More people than that already have a confirmed place.",
   DUPLICATE: "Another NGO is already approved with this registration number, type and state.",
 };

@@ -5,13 +5,14 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { EventDetails } from "@/components/event-details";
 import { Facts } from "@/components/facts";
+import { LeaveButton } from "@/components/leave-button";
 import { Standing } from "@/components/standing";
 import { dateBlock, formatTimes, placesLeft } from "@/lib/event";
 import { isId, publicEvent, type Event } from "@/lib/event-server";
 import { getSession } from "@/lib/session";
 import { isActive } from "@/lib/volunteer";
 import { myContacts, myPlace } from "@/lib/volunteer-server";
-import { JoinForm, LeaveButton } from "./join";
+import { JoinForm } from "./join";
 
 type Props = PageProps<"/events/[id]">;
 

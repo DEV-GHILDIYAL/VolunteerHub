@@ -51,6 +51,7 @@ Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
 - Join, leave, NGO ka faisla aur waiting list database functions mein hain (`db/migrations/0008_volunteers.sql`). Wo event ko lock karte hain, isliye capacity se zyada log confirm nahi ho sakte.
 - Emails pehle `auth.mail` table mein lagte hain. `lib/mail.ts` har 3 second mein unhe bhejta hai; `instrumentation.ts` use server ke saath chalu karta hai. Reminder 48 aur 3 ghante pehle jata hai.
 - Volunteer ka phone aur emergency contact NGO ko sirf confirm hone pe dikhta hai, event ke 7 din baad tak.
+- Phase 4 ka security review 23 December ko hua (Claude ne khud kiya, kisi alag reviewer ne nahi). Jo mila wo `0009_volunteer_fixes.sql` mein theek hai: log jud chuke ho toh event online se in-person nahi ban sakta, naya banda line nahi tod sakta, bade events tez hain, jagah badalne ka email 10 minute ruk ke ek hi jata hai, aur support wali baat event ke 7 din baad delete hoti hai.
 - Last time to join ke baad waiting list se koi apne aap confirm nahi hota.
 
 ## Pages jo bane hain
@@ -153,7 +154,7 @@ Images `public` folder mein rakho aur Next.js ka `Image` component use karo. Doo
 **Design karte waqt inhe mat chhedna:** `db`, `proxy.ts`, `app/api`, `lib` (email ke colours chhod ke), aur `actions` wali files. Inme security hai.
 
 - `proxy.ts` ke security rule ki wajah se JSX mein `style={...}` kaam nahi karega. Tailwind classes use karo. Bahar ke scripts, fonts aur images bhi band hain.
-- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0009_...sql` mein jayega.
+- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0010_...sql` mein jayega.
 - Look badalne pe kuch browser tests ka text ya jagah badalni padegi, jaise paudhe wala test. Security ke tests mat hatana.
 
 ### Security mein kya laga hai
@@ -170,8 +171,8 @@ AWS Mumbai mein ek chhota server, private subnet mein, Docker ke saath, Cloudfla
 
 ## Abhi adhura kya hai
 
-1. **Tests:** Phase 4 ke baad 90 database/unit tests aur 78 browser tests ek alag copy pe pass hue (23 December). Is computer ke Docker pe abhi chalane hain.
-2. **Git:** kuch bhi commit ya push nahi hua. Saara kaam sirf is computer pe hai.
+1. **Tests:** Phase 4 ke baad 94 database/unit tests aur 78 browser tests ek alag copy pe pass hue (23 December). Is computer ke Docker pe abhi chalane hain.
+2. **Git:** sab kuch local branch `phases-0-to-4` pe commit hai, par GitHub pe push nahi hua. Saara kaam sirf is computer pe hai.
 3. **Test data:** database mein tests ke nakli accounts aur NGOs hain (`@example.test` email, "Beach Trust ..." naam). Launch se pehle hatane hain. Ek account aur hai jo test ka nahi hai, use mat hatana.
 4. **Login ke extra kaam:** Google login, bot check (Turnstile), password badalna, naam badalna.
 5. **Files:** NGO documents abhi database mein hain, total 5 GB tak. Virus check nahi hai.

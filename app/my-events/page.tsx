@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LeaveButton } from "@/components/leave-button";
 import { Standing } from "@/components/standing";
 import { dateBlock, formatTimes } from "@/lib/event";
 import { requireUser } from "@/lib/session";
@@ -34,6 +35,12 @@ function Rows({ events }: { events: MyEvent[] }) {
                 {event.state === "on" && `. ${event.city ?? "Online"}`}.
               </p>
               <Standing event={event} />
+              {/* The event's own page is hidden, so this is the only place to leave it. */}
+              {event.state === "hidden" && isActive(event.status) && event.starts_at > new Date() && (
+                <div className="mt-2">
+                  <LeaveButton id={event.id} confirmed={event.status === "confirmed"} />
+                </div>
+              )}
             </div>
           </li>
         );
