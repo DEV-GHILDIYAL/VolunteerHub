@@ -461,13 +461,17 @@ test("each reminder is sent once, two days and three hours before", async () => 
 test("two senders never take the same email", async () => {
   const id = await newEvent({ capacity: 50 });
   await Promise.all(crowd.slice(0, 15).map((person) => join(person, id)));
-  const second = new pg.Client({ connectionString: process.env.AUTH_DATABASE_URL });
-  await second.connect();
-  const taken = (await Promise.all([auth, second].map((client) => client.query("select * from auth.take_mail()")))).flatMap(({ rows }) => rows);
-  await second.end();
-  const ours = taken.filter((row) => row.event_id === id);
-  expect(new Set(ours.map((row) => row.id)).size).toBe(ours.length);
-  expect(ours.length).toBeGreaterThan(0);
+  // The site sends too, and other tests have emails waiting. So this looks at all that is taken, and gives it back.
+  const senders = [new pg.Client({ connectionString: process.env.AUTH_DATABASE_URL }), new pg.Client({ connectionString: process.env.AUTH_DATABASE_URL })];
+  const taken: string[][] = [];
+  for (const sender of senders) {
+    await sender.connect();
+    await sender.query("begin");
+    taken.push((await sender.query<{ id: string }>("select id from auth.take_mail()")).rows.map((row) => row.id));
+  }
+  for (const sender of senders) await sender.end();
+  expect(taken[0]!.length).toBeGreaterThan(0);
+  expect(taken[1]!.filter((one) => taken[0]!.includes(one))).toEqual([]);
 });
 
 function form(values: Record<string, string | string[]>) {
