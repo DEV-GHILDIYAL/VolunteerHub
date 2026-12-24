@@ -164,6 +164,7 @@ test("an NGO copies an event, and an unfinished form stays on the device without
   await page.getByLabel("Title").fill("Reading hour online");
   await page.getByRole("radio", { name: "Online" }).check();
   await page.getByLabel("Meeting link").fill("https://meet.example.org/secret");
+  await page.locator("summary", { hasText: "Languages (optional)" }).click();
   await page.getByRole("checkbox", { name: "Hindi" }).check();
   await page.getByLabel("Number of volunteers").fill("7");
   await page.getByLabel("Coordinator’s name").fill("Ravi Naik");

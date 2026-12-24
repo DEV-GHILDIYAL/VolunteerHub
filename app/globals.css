@@ -78,6 +78,10 @@
     color: #e23a21;
     background: radial-gradient(80% 140% at 95% 110%, rgb(255 75 50 / 0.3) 0%, rgb(255 75 50 / 0) 70%), #efe3df;
   }
+  /* The top of the pages behind the login: the grey of the site with a little of its red. */
+  .band {
+    background: radial-gradient(55% 90% at 100% 115%, rgb(255 75 50 / 0.6) 0%, rgb(255 75 50 / 0) 75%), linear-gradient(180deg, #b4bcc4 0%, var(--color-steel) 100%);
+  }
   .ngo-glow {
     background:
       radial-gradient(70% 130% at 88% 110%, #ff4b32 0%, rgb(255 75 50 / 0.5) 36%, rgb(255 75 50 / 0) 72%),

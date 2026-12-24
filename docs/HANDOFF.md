@@ -1,8 +1,8 @@
 # VolunteerHub: ab tak ka kaam
 
-Date: 23 December 2026. Ye document naye Claude (ya kisi designer/developer) ke liye hai, taaki wo yahin se kaam aage badha sake.
+Date: 24 December 2026. Ye document naye Claude (ya kisi designer/developer) ke liye hai, taaki wo yahin se kaam aage badha sake.
 
-**Agla kaam: AWS pe deploy, backup aur restore ka test, asli emails, bot check (Turnstile).** Phase 6 (gallery) aur 8 (school) launch ke baad rakhne ki salah hai. Phase 4, 5, 7 aur naya look (home, events, event page, My events, hours, certificates) ban chuke hain. Login, NGO aur admin pages ko naye colours aur font mile hain, par unka layout purana hai. Neeche Design section ke purane colours ab `app/globals.css` se alag hain; sahi wahi file hai.
+**Agla kaam: owner apne computer pe naya code chala ke dekhe. Uske baad deploy, backup aur restore ka test, asli emails, bot check (Turnstile).** School (Phase 8) launch ke baad. Baaki sab local mein ban chuka hai.
 
 ## Claude Desktop mein pehla message
 
@@ -33,16 +33,27 @@ Kul 11 phases hain (0 se 10). Donation alag hai aur abhi sirf plan mein hai.
 | Phase | Haalat |
 |---|---|
 | 0. Setup | Computer pe Docker mein chal raha hai. GitHub ke automatic tests aur AWS abhi try nahi hue |
-| 1. Accounts | Bana hai: sign-up, email confirm, login, password reset, admin ka two-factor |
+| 1. Accounts | Bana hai: sign-up, email confirm, login, password reset, naam aur password badalna, admin ka two-factor. Baaki: Google login |
 | 2. NGO verification | Bana hai: NGO form, document upload, admin review, emails |
 | 3. Events | Bana hai: create, edit, cancel, admin check, public event list, event page, NGO page |
-| 4. Volunteers | Bana hai: pasand, sujhav, join (turant ya NGO ke haan se), waiting list, emails, reminders. Baaki: NGO ke apne 3 sawaal aur skills |
+| 4. Volunteers | Bana hai: pasand, sujhav, join (turant ya NGO ke haan se), waiting list, emails, reminders, NGO ke apne 3 sawaal, skills |
 | 5. Attendance + rewards | Bana hai: attendance list, verified hours, badges, certificates, certificate check, feedback, admin hours wapas le sakta hai. Baaki: teacher ka confirm (Phase 8 ke saath) |
-| 6. Gallery | Thoda bana hai: logo, cover, event ki ek picture, admin check. Baaki: event ke baad ki photos, private aur public album |
-| 7. Safety + privacy | Bana hai: reports, admin queue, account suspend, site ke hisse pause karna, admin log, data ki copy, account delete, purana data apne aap saaf. Baaki: bot check (Turnstile), bina login report, shikayat sunne wale insaan ka naam |
+| 6. Gallery | Bana hai: logo, cover, event ki picture, event ke baad ki photos (private, aur 5 tak public). Baaki: photo ka automatic check, teacher ki manzoori (Phase 8) |
+| 7. Safety + privacy | Bana hai: reports, admin queue, account suspend, site ke hisse pause karna, admin log, data ki copy, account delete, purana data apne aap saaf. Bina login ke report bhi hoti hai. Baaki: bot check (Turnstile), shikayat sunne wale insaan ka naam |
 | 8. School feature | Baaki |
 | 9. Pilot | Baaki |
 | 10. Public launch | Baaki |
+
+### Photos, sawaal, skills, naam aur password (24 December)
+
+- Sab `db/migrations/0015_photos_and_questions.sql` mein hai.
+- **Event ki photos:** NGO `/ngo/events/[id]/photos` pe 50 tak photos dalta hai, event shuru hone se 60 din baad tak. Sirf NGO, admin aur jo aaye the wahi dekhte hain. 5 tak public ho sakti hain, admin ke haan ke baad. Private photos 180 din baad delete.
+- **Photo hatwana:** koi bhi, bina account ke, "Ask to remove" daba sakta hai. Photo turant hat jaati hai, phir admin dekhta hai. Admin wapas laye toh ajnabi use dobara nahi chhupa sakta; jo aaya tha wo, ya child safety ki report, chhupa sakti hai. Chhupi photo ke rehte NGO account delete nahi kar sakta.
+- **3 sawaal:** NGO join form mein pooch sakta hai. Aadhaar, PAN, caste, religion, income, password poochna mana hai (`forbidden` list `lib/event.ts` mein; koi list poori nahi hoti). Jawab event ke 7 din baad delete.
+- **Naam:** 30 din mein 3 baar badal sakte hain. Certificate pe wahi naam rehta hai jo milte waqt tha.
+- **Password:** badalne pe baaki sab devices logout, aur email jata hai.
+- **Round 4 simulation:** ek breaker aur ek user agent. Breaker ki 8 aur user agent ki 18 baatein; jo zaroori thi theek hui, aur breaker ne fixes do baar dobara check kiye. Uski aakhri kami (0015 mein 20 reports wali had) test se check hui hai.
+- **Jaan boojh ke chhoda:** join ke baad jawab badalna, city/state ko optional karna, NGO ke event page ke buttons ka naya order, photo wapas aane pe dobara email.
 
 ### Photos: logo, cover aur event picture (23 December)
 
@@ -101,7 +112,7 @@ Agents ne ek alag copy pe site todi (breakers) aur alag-alag log banke use ki (s
 | Sab | Events ki list, filters ke saath | `/events` |
 | Sab | Ek event | `/events/[id]` |
 | Sab | NGOs ki list, ek NGO ka page | `/ngos`, `/ngos/[id]` |
-| NGO | Logo aur cover | `/ngo/pictures` |
+| NGO | Logo aur cover, ek event ki photos | `/ngo/pictures`, `/ngo/events/[id]/photos` |
 | Sab | Sign up, login | `/sign-up`, `/login` |
 | Sab | Email confirm, password reset | `/confirm-email`, `/forgot-password`, `/reset-password` |
 | Sab | Terms, Privacy (draft, vakil ko dikhane hain) | `/terms`, `/privacy` |
@@ -135,7 +146,7 @@ Agents ne ek alag copy pe site todi (breakers) aur alag-alag log banke use ki (s
 ### Abhi kya kami hai
 
 - Photos ab NGO upload kar sakte hain, par home page ke upar abhi bhi drawing hai, asli photo nahi.
-- Zyadatar pages sirf text, forms aur lists hain, isliye khaali aur feeke lagte hain.
+- Andar ke pages (login, account, NGO, admin) ka naya look 24 December ko bana: `components/page-head.tsx` aur `components/form-page.tsx`. Event banane ka form phone pe abhi bhi lamba hai.
 
 ### Abhi ke colours
 
@@ -198,7 +209,7 @@ Images `public` folder mein rakho aur Next.js ka `Image` component use karo. Doo
 **Design karte waqt inhe mat chhedna:** `db`, `proxy.ts`, `app/api`, `lib` (email ke colours chhod ke), aur `actions` wali files. Inme security hai.
 
 - `proxy.ts` ke security rule ki wajah se JSX mein `style={...}` kaam nahi karega. Tailwind classes use karo. Bahar ke scripts, fonts aur images bhi band hain.
-- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0015_...sql` mein jayega.
+- Database ki purani migration files kabhi edit nahi karni. Naya badlav `0016_...sql` mein jayega.
 - Look badalne pe kuch browser tests ka text ya jagah badalni padegi, jaise paudhe wala test. Security ke tests mat hatana.
 
 ### Security mein kya laga hai
@@ -215,10 +226,10 @@ AWS Mumbai mein ek chhota server, private subnet mein, Docker ke saath, Cloudfla
 
 ## Abhi adhura kya hai
 
-1. **Tests:** Photos ke baad 163 database/unit tests aur 142 browser tests ek alag copy pe pass hue (23 December).
-2. **Git:** sab kuch local branch `phases-0-to-4` pe commit hai, aur GitHub pe bhi hai. Har naye commit ke baad push karna yaad rakho.
+1. **Tests:** 178 database/unit tests aur 148 browser tests ek alag copy pe pass hue (24 December). Aakhri chhote fixes ke baad unse jude browser tests dobara chale. Owner ke Docker pe abhi nahi chale.
+2. **Git:** sab kuch `main` pe hai.
 3. **Test data:** database mein tests ke nakli accounts aur NGOs hain (`@example.test` email, "Beach Trust ..." naam). Launch se pehle hatane hain. Ek account aur hai jo test ka nahi hai, use mat hatana.
-4. **Login ke extra kaam:** Google login, bot check (Turnstile), password badalna, naam badalna.
+4. **Login ke extra kaam:** Google login, bot check (Turnstile). Dono ke liye bahar ke account chahiye.
 5. **Files:** NGO documents abhi database mein hain, total 5 GB tak. Virus check nahi hai.
 6. **Backup:** backup aur restore abhi try nahi hua.
 

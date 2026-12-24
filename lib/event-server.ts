@@ -39,6 +39,9 @@ export type Event = EventSummary & {
   first_aid: string | null;
   women_facilities: string | null;
   languages: string[];
+  skills: string[];
+  /** Of the NGO, up to three. */
+  questions: string[];
   bring: string | null;
   provided: string | null;
   accessibility: string | null;
@@ -80,7 +83,7 @@ const summary = `e.id, e.title, e.cause, e.starts_at, e.ends_at, e.closes_at, e.
   (select p.id from public.pictures p where p.event_id = e.id and p.state = 'live') as picture,
   (select p.id from public.pictures p where p.ngo_id = e.ngo_id and p.kind = 'logo' and p.state = 'live') as logo`;
 const full = `${summary}, e.ngo_id, e.description, e.work, e.venue, e.state, e.pin, e.map_url, e.minimum_age,
-  e.risks, e.first_aid, e.women_facilities, e.languages, e.bring, e.provided, e.accessibility, e.status_reason, e.reason_public, e.sent_at::text, e.version`;
+  e.risks, e.first_aid, e.women_facilities, e.languages, e.skills, e.questions, e.bring, e.provided, e.accessibility, e.status_reason, e.reason_public, e.sent_at::text, e.version`;
 
 // Public pages read as a visitor, even for an NGO or an admin, so they always show what everyone sees.
 const asVisitor = <T>(work: (client: PoolClient) => Promise<T>) => asUser("", work);
@@ -127,8 +130,8 @@ export const suggestable = (userId: string) =>
     async (client) =>
       (
         // shortcut: the next 300, score in the database when there are more
-        await client.query<EventSummary & Pick<Event, "state" | "languages">>(
-          `select ${summary}, e.state, e.languages from public.events e join lateral public.public_ngo(e.ngo_id) n on true
+        await client.query<EventSummary & Pick<Event, "state" | "languages" | "skills">>(
+          `select ${summary}, e.state, e.languages, e.skills from public.events e join lateral public.public_ngo(e.ngo_id) n on true
            where e.status = 'published' and e.closes_at > now() and e.confirmed_count < e.capacity
              and not exists (select from public.applications a where a.event_id = e.id and a.user_id = $1)
              and not exists (select from public.ngos o where o.id = e.ngo_id and o.owner_id = $1)

@@ -5,6 +5,7 @@ import { EventRows } from "@/components/event-rows";
 import { Facts } from "@/components/facts";
 import { NgoStatus } from "@/components/ngo-status";
 import { emailsOf } from "@/lib/auth";
+import { PageHead } from "@/components/page-head";
 import { asUser } from "@/lib/db";
 import { eventsOf, isId } from "@/lib/event-server";
 import { decisions, documents, formatDate, kinds, type Decision, type DocumentKind } from "@/lib/ngo";
@@ -43,17 +44,9 @@ export default async function ReviewPage({ params }: PageProps<"/admin/ngos/[id]
   const emails = await emailsOf([ngo.owner_id, ...reviews.flatMap((review) => review.admin_id ?? [])]);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-      <Link href="/admin" className={link}>
-        Admin
-      </Link>
-      <h1 className="mt-2 text-3xl break-words sm:text-4xl">{ngo.legal_name}</h1>
-      <p className="mt-3">
-        <NgoStatus status={ngo.status} canPublish={ngo.can_publish} />
-      </p>
-
+    <PageHead narrow back={["/admin", "Admin"]} title={ngo.legal_name} aside={<NgoStatus status={ngo.status} canPublish={ngo.can_publish} />}>
       {same.length > 0 && (
-        <section className="mt-6 rounded-lg bg-warning-tint px-4 py-3">
+        <section className="rounded-2xl bg-warning-tint px-5 py-4">
           <h2 className="text-lg text-warning">Another application has the same registration number or Darpan ID</h2>
           <ul>
             {same.map((other) => (
@@ -164,6 +157,6 @@ export default async function ReviewPage({ params }: PageProps<"/admin/ngos/[id]
           </li>
         ))}
       </ul>
-    </div>
+    </PageHead>
   );
 }

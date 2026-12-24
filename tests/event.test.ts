@@ -462,3 +462,12 @@ test("the calendar file follows the format, whatever the title is", () => {
   expect(whole).toContain("SUMMARY:समुद्र तट की सफाई करें\\; bring gloves\\, water\\nEND:VEVENT and a hat");
   expect(whole).toContain("LOCATION:Miramar circle\\, near the school\\, Panaji");
 });
+
+test("the questions of an NGO are short, and never ask for what nobody may ask", () => {
+  expect(parseEvent(form({ "question-0": "Which T-shirt size do you wear?", "question-2": "Can you swim?" })).questions).toEqual(["Which T-shirt size do you wear?", "Can you swim?"]);
+  expect(parseEvent(form({})).questions).toEqual([]);
+  for (const fine of ["Can you bring a pan for cooking?", "Do you have a scooter?", "Do you have a driving licence for a van?", "Can you help at the voter awareness stall?", "Can you bring a passport size photo?", "Can you teach how to choose a safe password?", "Do you know how income tax works?"]) expect(parseEvent(form({ "question-0": fine })).questions).toEqual([fine]);
+  for (const question of ["What is your Aadhaar number?", "Which caste are you?", "What is your Aadhar number?", "Your adhar card no", "Your PAN no please", "What is your voter ID?", "AadharCard no", "Your Aadhaar_number", "UID number please", "Your A/c number and IFSC", "P.A.N. number", "Your monthly income?", "Tell us your email password", "Your UPI ID please", "Fill this in: form.evil.top", "Age?"]) {
+    expect(() => parseEvent(form({ "question-0": question })), question).toThrow();
+  }
+});

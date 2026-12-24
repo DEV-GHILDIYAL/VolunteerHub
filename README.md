@@ -161,6 +161,8 @@ In development. It is not online yet.
 - [x] Attendance, verified hours, certificates
 - [x] Reports, account deletion, privacy tools
 - [x] Logos, covers and event pictures
+- [x] Photos after an event, and a way for anyone to have one removed
+- [x] Questions from the NGO, skills, name and password changes
 - [ ] Hosting on AWS, backups, real email
 - [ ] A pilot with real NGOs
 - [ ] Public launch

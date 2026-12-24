@@ -19,7 +19,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
   const next = safeNext((await searchParams).next);
   if (await getSession()) redirect(next);
   return (
-    <FormPage title="Create your account" intro={intros(next)}>
+    <FormPage welcome title="Create your account" intro={intros(next)}>
       <SignUpForm next={next} />
       <p>
         Already have an account?{" "}

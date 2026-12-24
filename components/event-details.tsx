@@ -43,6 +43,8 @@ export function EventDetails({ event, panel, children }: { event: Event; panel?:
     ["Volunteers needed", event.capacity],
     ["How volunteers get a place", joinTypes[event.join_type]],
   ];
+  if (event.skills.length) more.push(["Skills that help", event.skills.join(", ")]);
+  if (event.questions.length) more.push(["The NGO asks when you join", event.questions.join("\n")]);
   if (event.mode === "in_person") {
     more.push(["Risks", event.risks], ["First aid", event.first_aid], ["Facilities for women", event.women_facilities]);
   }

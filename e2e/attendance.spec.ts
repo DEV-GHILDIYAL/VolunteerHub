@@ -2,8 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { linkFor, logIn, logInAdmin, looksRight, script, signUp, signUpAdmin, sql, verifiedNgo } from "./helpers";
 
+// Set when a test makes its event, so that a new minute on the clock changes nothing.
+let begun = 0;
 const clock = (minutesAgo: number) =>
-  new Date(Date.now() - minutesAgo * 60_000).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
+  new Date(begun - minutesAgo * 60_000).toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
 
 test("an NGO records attendance, the volunteer gets hours and a certificate, and an admin can take them back", async ({ page, browser, request }) => {
   test.setTimeout(180_000);
@@ -13,6 +15,7 @@ test("an NGO records attendance, the volunteer gets hours and a certificate, and
   await verifiedNgo(ngo, `Beach Trust ${id}`);
   await sql(`update auth."user" set name = 'Kabir Shah' where email = $1`, [absent]);
   // It began 4 hours ago and ended an hour ago.
+  begun = Date.now();
   const [event] = await sql(
     `insert into public.events (ngo_id, title, cause, description, work, starts_at, ends_at, closes_at, mode, capacity, join_type, minimum_age, languages, status, approved_at, published_at)
      select n.id, $2, 'Environment', repeat('Plastic on the beach. ', 5), repeat('Pick up plastic. ', 5), s - interval '4 hours', s - interval '1 hour', s - interval '6 hours',
@@ -116,6 +119,7 @@ test("an NGO records attendance, the volunteer gets hours and a certificate, and
 
 /** An event that ended an hour ago, with these people confirmed. */
 async function pastEvent(ngo: string, title: string, people: string[]) {
+  begun = Date.now();
   const [event] = await sql(
     `insert into public.events (ngo_id, title, cause, description, work, starts_at, ends_at, closes_at, mode, capacity, join_type, minimum_age, languages, status, approved_at, published_at)
      select n.id, $2, 'Environment', repeat('Plastic on the beach. ', 5), repeat('Pick up plastic. ', 5), s - interval '4 hours', s - interval '1 hour', s - interval '6 hours',

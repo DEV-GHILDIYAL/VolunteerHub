@@ -1,5 +1,5 @@
 // Shared by the pages, the server actions and the tests. The database repeats the rules that matter.
-import { causes, choice, InputError, needed, phone, states, text } from "./ngo";
+import { causes, choice, InputError, needed, phone, skills, states, text } from "./ngo";
 
 export const languages = [
   "Assamese", "Bengali", "English", "Gujarati", "Hindi", "Kannada", "Konkani", "Malayalam", "Marathi", "Nepali", "Odia", "Punjabi",
@@ -69,7 +69,29 @@ const spaced = (value: string) =>
 /** The title and the coordinator's name are read before anyone checks them. New endings appear all the time, so any two words with a dot between them count. */
 const hasAddress = (value: string) => /@|:\/|[\p{L}\p{N}\p{M}]\.[\p{L}\p{M}]{2,}|\d+(\.\d+){3}/iu.test(value.normalize("NFKC"));
 
-type Before = { starts_at: Date; closes_at: Date } & Partial<{ ends_at: Date; title: string; coordinator_name: string }>;
+type Before = { starts_at: Date; closes_at: Date } & Partial<{ ends_at: Date; title: string; coordinator_name: string; questions: string[] }>;
+
+/** What nobody may ask a volunteer. An admin reads the questions of a new NGO too. */
+const forbidden = [
+  /\ba+dh+a+r/, /\buid(ai)? (number|no|card)\b/, /\bpan (card|number|id)\b|\byour pan no\b|\bpan no$|\bp a n\b/,
+  /\bpassport (number|no|copy|details)\b/, /\bvoter (id|card|number)\b|\bepic (number|no)\b/, /\b(licen[cs]e|dl|id card|identity card|govt id|government id|ration card) (number|no)\b/,
+  /\bcastes?\b|\bjaa?ti\b|\breligions?\b/, /\b(your|family|household|monthly|annual|yearly) (\w+ )?(income|salary)\b/,
+  /\bbank (account|details)\b|\b(account|ac|a c) (number|no)\b|\bifsc\b|\bupi\b|\botp\b/, /\b(your|share|send|tell|give) (\w+ ){0,2}passwords?\b/, /आधार|जाति|धर्म/,
+];
+/** Without the signs that people put between the letters. */
+const plain = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+function parseQuestions(data: FormData, before: string[] = []) {
+  const all = [0, 1, 2].map((i) => text(data, `question-${i}`, `Question ${i + 1}`, 150, { optional: true })).filter((one) => one !== null);
+  for (const one of all) {
+    if (before.includes(one)) continue;
+    const which = `“${one}”`;
+    if (one.length < 5) throw new InputError(`Write the question in full: ${which}`);
+    if (hasAddress(spaced(one))) throw new InputError(`A question cannot have a web address or an email address: ${which}`);
+    if (forbidden.some((words) => words.test(plain(one)))) throw new InputError(`You cannot ask ${which}. Never ask for ID numbers, caste, religion, income, bank details or passwords.`);
+  }
+  if (new Set(all).size !== all.length) throw new InputError("You ask the same question twice.");
+  return all;
+}
 
 /** For an event that exists, `before` is what the form showed. What nobody touched is not checked again, because the rules were different once. */
 export function parseEvent(data: FormData, now = new Date(), before?: Before) {
@@ -101,6 +123,9 @@ export function parseEvent(data: FormData, now = new Date(), before?: Before) {
   }
   const spoken = [...new Set(data.getAll("languages"))].map((value) => choice(value, languages, "Choose languages from the list."));
   if (spoken.length > 5) throw new InputError("Choose 5 languages at most.");
+
+  const useful = [...new Set(data.getAll("skills"))].map((value) => choice(value, skills, "Choose skills from the list."));
+  if (useful.length > 5) throw new InputError("Choose 5 skills at most.");
 
   const short = (name: string, label: string, optional = false) => text(data, name, label, 500, { lines: true, optional });
   const inPerson = mode === "in_person";
@@ -135,6 +160,8 @@ export function parseEvent(data: FormData, now = new Date(), before?: Before) {
     first_aid: inPerson ? short("first_aid", "First aid") : null,
     women_facilities: inPerson ? short("women_facilities", "Facilities for women") : null,
     languages: spoken,
+    skills: useful,
+    questions: parseQuestions(data, before?.questions),
     bring: short("bring", "What to bring", true),
     provided: short("provided", "What you provide", true),
     accessibility: short("accessibility", "Access for disabled people", true),
@@ -201,4 +228,11 @@ export function placesLeft(event: { capacity: number; confirmed_count: number; c
   if (event.closes_at <= new Date()) return "Joining has closed";
   const free = event.capacity - event.confirmed_count;
   return free < 1 ? "Full, waiting list open" : free === 1 ? "1 place left" : `${free} places left`;
+}
+
+/** What an NGO still has to do, in words, or nothing. */
+export function workLeft(work: { asking: number; unrecorded: number }[]) {
+  const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+  const [asking, unrecorded] = [work.reduce((sum, one) => sum + one.asking, 0), work.reduce((sum, one) => sum + one.unrecorded, 0)];
+  return [asking && `${people(asking)} ${asking === 1 ? "asks" : "ask"} to join`, unrecorded && `Attendance to finish for ${people(unrecorded)}`].filter(Boolean).join(". ");
 }

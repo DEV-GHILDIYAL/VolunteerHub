@@ -5,37 +5,20 @@ import { EventDetails } from "@/components/event-details";
 import { EventStatus } from "@/components/event-status";
 import { Facts } from "@/components/facts";
 import { Feedback } from "@/components/feedback";
+import { PageHead } from "@/components/page-head";
 import { asUser } from "@/lib/db";
-import { formatMoment, modes } from "@/lib/event";
-import { isId, privateEvent, type PrivateEvent } from "@/lib/event-server";
+import { differences } from "@/lib/event-change";
+import { isId, privateEvent } from "@/lib/event-server";
 import { feedbackOf, hoursOf } from "@/lib/hours-server";
 import { picturesOf } from "@/lib/pictures-server";
+import { photosOf } from "@/lib/photos-server";
 import { requireAdmin } from "@/lib/session";
 import { PictureCheck, PictureQuestions } from "../../picture-check";
+import { PhotoCheck, PhotoQuestions } from "../../photo-check";
 import { HoursCheck } from "./hours-check";
 import { EventReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Check an event" };
-
-const link = "inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4";
-
-const changeable = {
-  title: "Title", description: "About the event", work: "What volunteers will do", starts_at: "Start", ends_at: "End", closes_at: "Last time to join",
-  mode: "In person or online", venue: "Place", city: "City or town", state: "State", pin: "PIN code", map_url: "Map link", meeting_url: "Meeting link",
-  risks: "Risks", first_aid: "First aid", women_facilities: "Facilities for women", bring: "What to bring", provided: "What the NGO provides",
-  accessibility: "Access for disabled people",
-} as const;
-
-/** What the change replaces, with the old words. */
-function before(live: PrivateEvent, event: PrivateEvent) {
-  const words = (one: PrivateEvent, field: keyof typeof changeable) => {
-    const value = one[field];
-    return value instanceof Date ? formatMoment(value) : field === "mode" ? modes[one.mode] : value;
-  };
-  return (Object.keys(changeable) as (keyof typeof changeable)[])
-    .filter((field) => words(live, field) !== words(event, field))
-    .map((field) => [changeable[field], words(live, field)] as [string, string | null]);
-}
 
 export default async function EventReviewPage({ params }: PageProps<"/admin/events/[id]">) {
   const admin = await requireAdmin();
@@ -44,30 +27,28 @@ export default async function EventReviewPage({ params }: PageProps<"/admin/even
   if (!live) notFound();
   const changing = live.status === "published" && !!live.proposed_at;
   const event = (changing && (await asUser(admin.id, (client) => privateEvent(client, id, { proposed: true })))) || live;
-  const [hours, feedback, pictures] = await Promise.all([
+  const [hours, feedback, pictures, photos] = await Promise.all([
     hoursOf(admin.id, event.id),
     feedbackOf(admin.id, event.id),
     asUser(admin.id, (client) => picturesOf(client, { event: id })),
+    photosOf(admin.id, id),
   ]);
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-      <Link href="/admin" className={link}>
-        Admin
-      </Link>
-      <h1 className="mt-2 max-w-4xl text-3xl break-words sm:text-4xl">{event.title}</h1>
-      <p className="mt-2">
-        <Link href={`/admin/ngos/${event.ngo_id}`} className={`${link} max-w-full`}>
+    <PageHead
+      back={["/admin", "Admin"]}
+      title={event.title}
+      intro={
+        <Link href={`/admin/ngos/${event.ngo_id}`} className="inline-flex min-h-11 max-w-full items-center font-medium underline underline-offset-4">
           <span className="min-w-0 break-words">{event.ngo_name}</span>
         </Link>
-      </p>
-      <p className="mt-1">
-        <EventStatus event={{ ...event, changing }} />
-      </p>
+      }
+      aside={<EventStatus event={{ ...event, changing }} />}
+    >
       {changing && (
-        <section className="mt-5 max-w-3xl rounded-lg bg-warning-tint px-4 py-3">
+        <section className="mt-5 max-w-3xl rounded-2xl bg-warning-tint px-5 py-4">
           <p className="font-medium text-warning">This event is online. The NGO wants to change it. You see the new version.</p>
           <h2 className="mt-3 text-lg">Before</h2>
-          <Facts rows={before(live, event)} />
+          <Facts rows={differences(live, event)} />
         </section>
       )}
       {event.status_reason && <p className="mt-4 max-w-prose break-words whitespace-pre-line">Reason: {event.status_reason}</p>}
@@ -79,6 +60,17 @@ export default async function EventReviewPage({ params }: PageProps<"/admin/even
           <div className="mt-4 space-y-8">
             {pictures.map((picture) => (
               <PictureCheck key={picture.id} picture={picture} back={`/admin/events/${event.id}`} canApprove={event.status === "published"} />
+            ))}
+          </div>
+        </section>
+      )}
+      {photos.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-2xl">Photos of the event: {photos.length}</h2>
+          <PhotoQuestions />
+          <div className="mt-4 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+            {photos.map((photo) => (
+              <PhotoCheck key={photo.id} photo={photo} back={`/admin/events/${event.id}`} />
             ))}
           </div>
         </section>
@@ -102,6 +94,6 @@ export default async function EventReviewPage({ params }: PageProps<"/admin/even
           <EventReviewForm id={event.id} status={event.status} sentAt={changing ? event.proposed_at : event.sent_at} changing={changing} />
         )}
       </EventDetails>
-    </div>
+    </PageHead>
   );
 }

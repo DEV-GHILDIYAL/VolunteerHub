@@ -1,6 +1,6 @@
 // Shared by the pages, the server actions and the tests. The database repeats the rules that matter.
 import { languages } from "./event";
-import { causes, choice, InputError, needed, phone, states } from "./ngo";
+import { causes, choice, InputError, needed, phone, skills, states, text } from "./ngo";
 
 export const dayChoices = { any: "Any day", weekday: "Monday to Friday", weekend: "Saturday and Sunday" } as const;
 export const modeChoices = { any: "Both", in_person: "In person", online: "Online" } as const;
@@ -10,6 +10,7 @@ export type Likes = {
   state: string;
   causes: string[];
   languages: string[];
+  skills: string[];
   days: keyof typeof dayChoices;
   mode: keyof typeof modeChoices;
 };
@@ -31,6 +32,7 @@ export function parseLikes(data: FormData): Likes {
     state: choice(data.get("state"), states, "Choose your state."),
     causes: several(data, "causes", causes),
     languages: several(data, "languages", languages),
+    skills: several(data, "skills", skills),
     days: choice(data.get("days"), keysOf(dayChoices), "Choose the days."),
     mode: choice(data.get("mode"), keysOf(modeChoices), "Choose in person, online or both."),
   };
@@ -54,7 +56,18 @@ export function parseContacts(data: FormData): Contacts {
   return contacts;
 }
 
-type Fit = { cause: string; city: string | null; state: string | null; mode: "in_person" | "online"; languages: string[]; starts_at: Date };
+export type Answer = { q: string; a: string };
+/** The questions as they were on the form, each with its answer. */
+export function parseAnswers(data: FormData): Answer[] {
+  return data.getAll("question").slice(0, 3).map((question, i) => {
+    const q = String(question);
+    // Something that can be seen, not only a hidden sign.
+    if (!/[^\p{C}\p{Z}\p{Default_Ignorable_Code_Point}]/u.test(String(data.get(`answer-${i}`) ?? ""))) throw new InputError(`Answer the question of the NGO: ${q}`);
+    return { q, a: text(data, `answer-${i}`, "Your answer", 500, { lines: true })! };
+  });
+}
+
+type Fit = { cause: string; city: string | null; state: string | null; mode: "in_person" | "online"; languages: string[]; skills: string[]; starts_at: Date };
 const same = (a: string | null, b: string) => a?.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** How well an event fits a person. The points are in section 4 of docs/PLAN.md. */
@@ -65,13 +78,15 @@ export function whyItFits(event: Fit, likes: Likes, now = new Date()): { points:
   const near = online || same(event.city, likes.city);
   const nearby = !near && event.state === likes.state;
   const weekend = ["Sat", "Sun"].includes(event.starts_at.toLocaleDateString("en-US", { timeZone: "Asia/Kolkata", weekday: "short" }));
+  const skill = event.skills.find((one) => likes.skills.includes(one));
   const points =
     (cause ? 35 : 0) +
     (near ? 25 : nearby ? 10 : 0) +
     (likes.days === "any" || (likes.days === "weekend") === weekend ? 15 : 0) +
+    (skill ? 15 : 0) +
     (event.languages.some((language) => likes.languages.includes(language)) ? 5 : 0) +
     (event.starts_at.getTime() - now.getTime() < 14 * 24 * 3600_000 ? 5 : 0);
   const place = online ? "online" : near || nearby ? `in ${event.city}` : "";
-  const why = [cause && `Matches ${event.cause}`, place].filter(Boolean).join(", ");
-  return { points: cause || near || nearby ? points : 0, why: why && why[0]!.toUpperCase() + why.slice(1) };
+  const why = [cause && `Matches ${event.cause}`, skill && `uses your skill: ${skill}`, place].filter(Boolean).join(", ");
+  return { points: cause || near || nearby || skill ? points : 0, why: why && why[0]!.toUpperCase() + why.slice(1) };
 }

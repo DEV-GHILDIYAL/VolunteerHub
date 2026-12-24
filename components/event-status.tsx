@@ -19,7 +19,7 @@ export function EventStatus({ event: { status, starts_at, ends_at, changing } }:
     : status === "published" && ends_at <= now ? "over" : (status === "draft" || status === "submitted") && starts_at <= now ? "late" : status;
   const [label, Icon, colours] = looks[look];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 font-medium ${colours}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium ${colours}`}>
       <Icon className="size-4" aria-hidden="true" /> {label}
     </span>
   );

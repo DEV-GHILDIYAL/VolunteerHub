@@ -66,6 +66,26 @@ export async function reviewEvent(id: string, sentAt: string | null, data: FormD
   return problem;
 }
 
+/** "public" and "private" answer the NGO; "restore" and "delete" answer whoever wanted the photo gone. */
+export async function reviewPhoto(id: string, decision: "public" | "private" | "restore" | "delete", data: FormData) {
+  if (!(await actionUser())) return loggedOut;
+  const admin = await requireAdmin();
+  let owner = "";
+  const problem = await change(admin.id, async (client) => {
+    const reason = data.has("reason") ? text(data, "reason", "The reason", 500, { lines: true }) : null;
+    owner = (await client.query("select public.review_photo($1, $2, $3) as owner", [id, decision, reason])).rows[0].owner;
+  });
+  if (!problem && decision !== "restore") {
+    const said: Record<"public" | "private" | "delete", News> = {
+      public: ["Your photo is public", "We looked at the photo you wanted to make public. Everyone can see it now on the page of the event."],
+      private: ["Your photo stays private", "We did not make a photo of your event public. The photos page of the event says why."],
+      delete: ["We removed a photo", "We deleted a photo of one of your events, because someone in it asked us to or because it broke our rules."],
+    };
+    tellOwner(owner, said[decision], "Open your events", "/ngo/events");
+  }
+  return problem;
+}
+
 /** Lets a waiting picture go online, or takes one away with a reason. */
 export async function reviewPicture(id: string, ok: boolean, data: FormData) {
   if (!(await actionUser())) return loggedOut;

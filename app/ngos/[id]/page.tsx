@@ -9,6 +9,7 @@ import { isId, publicEvents, publicNgo } from "@/lib/event-server";
 import { formatMoment } from "@/lib/event";
 import { formatDate, kinds } from "@/lib/ngo";
 import { pictureUrl } from "@/lib/pictures";
+import { ngoPhotos } from "@/lib/photos-server";
 import { ngoPictures } from "@/lib/pictures-server";
 import { eventCounts, pastEvents } from "@/lib/public-server";
 import { sharePicture } from "@/lib/share";
@@ -44,11 +45,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function NgoProfilePage(props: Props) {
   const ngo = await load(props);
-  const [{ events, more }, { past, coming }, over, { logo, cover }] = await Promise.all([
+  const [{ events, more }, { past, coming }, over, { logo, cover }, photos] = await Promise.all([
     publicEvents({ page: 1, ngo: ngo.id }),
     eventCounts(ngo.id),
     pastEvents(ngo.id),
     ngoPictures(ngo.id),
+    ngoPhotos(ngo.id),
   ]);
   return (
     <div className="mx-auto max-w-6xl px-4 pt-2 pb-16 sm:px-6">
@@ -61,7 +63,7 @@ export default async function NgoProfilePage(props: Props) {
           <img src={pictureUrl(cover)} srcSet={`${pictureUrl(cover, true)} 800w, ${pictureUrl(cover)} 1600w`} sizes="(min-width: 1152px) 1104px, 100vw" alt="" className="absolute inset-0 size-full object-cover" />
         )}
       </div>
-      <div className="relative -mt-12 px-4 sm:-mt-14 sm:px-8">
+      <div className="relative -mt-12 sm:-mt-14 sm:px-8 [&>:first-child]:ml-4 sm:[&>:first-child]:ml-0">
         <NgoLogo id={logo} name={ngo.legal_name} size="lg" />
         <h1 className="mt-4 max-w-4xl text-4xl leading-none tracking-tighter break-words sm:text-6xl">{ngo.legal_name}</h1>
         {ngo.is_current ? (
@@ -82,15 +84,30 @@ export default async function NgoProfilePage(props: Props) {
         </ul>
       </div>
 
-      <div className="mt-10 grid gap-12 px-4 sm:px-8 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
+      <div className="mt-10 grid gap-12 sm:px-8 lg:grid-cols-[1.6fr_1fr] lg:gap-16">
         <div className="min-w-0">
           <p className="max-w-prose text-xl leading-relaxed break-words whitespace-pre-line">{ngo.description}</p>
           <h2 className="mt-12 text-3xl tracking-tight">Coming events</h2>
           <p className="mt-1">{past ? `Events on VolunteerHub: ${past} past, ${coming} coming.` : "No past events on VolunteerHub yet."}</p>
-          <div className="-mx-4 mt-4 sm:mx-0">
-            {events.length ? <EventCards events={events} /> : <p className="mx-4 text-muted sm:mx-0">There are none right now.</p>}
+          <div className="mt-4">
+            {events.length ? <EventCards events={events} /> : <p className="text-muted">There are none right now.</p>}
           </div>
           {more && <p className="mt-4 text-muted">These are the next {events.length}. Later ones are on the Events page.</p>}
+          {photos.length > 0 && (
+            <>
+              <h2 className="mt-12 text-3xl tracking-tight">From past events</h2>
+              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {photos.map(({ id, event_id }) => (
+                  <li key={id}>
+                    <Link href={`/events/${event_id}#photos`} className="block overflow-hidden rounded-2xl bg-subtle">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- see components/picture.tsx */}
+                      <img src={`/api/photos/${id}?small`} alt="Photo of an event, open its page" loading="lazy" decoding="async" className="aspect-square w-full object-cover" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           {over.length > 0 && (
             <>
               <h2 className="mt-12 text-3xl tracking-tight">Past events</h2>

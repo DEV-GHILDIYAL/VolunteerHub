@@ -36,6 +36,7 @@ const sections = [
     points: [
       "The event’s details, which everyone can see once it is published.",
       "The pictures it uploads. Everyone can see them once they are online. We make each one anew, so the place where a photo was taken, which phones hide in the file, is removed. A picture we refuse is deleted at once.",
+      "The photos it adds after an event. Only the NGO, our admins and the people who came can see them, and they are deleted half a year after the event. Up to 5 can be public, after we have checked each one. Anyone can ask us to remove a photo, without an account, and it goes off the site at once.",
       "The coordinator’s name and phone number, and the link of an online event. The NGO, our admins and volunteers with a confirmed place see these.",
       "A record of who created, changed or cancelled the event.",
       "An event form that an NGO did not finish stays on that device for up to 3 days, without phone numbers. We do not get it.",
@@ -44,7 +45,8 @@ const sections = [
   {
     title: "What we store when you volunteer",
     points: [
-      "Your city, state, causes, languages and free days, if you fill them in, to pick events for you. Only you see them.",
+      "Your city, state, causes, languages, skills and free days, if you fill them in, to pick events for you. Only you see them.",
+      "Your answers to the questions of an NGO. Only that NGO sees them, and we delete them a week after the event.",
       "Your phone number and an emergency contact, before you join your first event in person. Tell that person that you gave us their number.",
       "The NGO sees both only when you have a confirmed place at its event, and only until 7 days after it.",
       "What you write about support you need. Only the NGO of that event sees it, until 7 days after the event.",

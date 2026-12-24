@@ -4,7 +4,7 @@ export function LegalPage({ title, sections }: { title: string; sections: Sectio
   return (
     <article className="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16">
       <h1 className="text-3xl sm:text-4xl">{title}</h1>
-      <p className="mt-4 rounded-lg bg-warning-tint px-4 py-3 font-medium text-warning">
+      <p className="mt-4 rounded-2xl bg-warning-tint px-5 py-4 font-medium text-warning">
         Draft of 23 December 2026. A lawyer will review it before VolunteerHub opens to the public.
       </p>
       {sections.map((section) => (

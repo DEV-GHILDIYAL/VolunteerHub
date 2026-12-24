@@ -45,6 +45,8 @@ function fill(form: HTMLFormElement, values: Draft["values"]) {
     const wanted = has(field.name, field.value);
     if (field.checked !== wanted && (wanted || field.type === "checkbox")) field.click();
   }
+  // What was chosen must not hide in a closed part.
+  for (const part of form.querySelectorAll("details")) if (part.querySelector("input:checked")) part.open = true;
   setTimeout(() => {
     for (const field of fields()) {
       const value = values.find(([key]) => key === field.name)?.[1];
@@ -88,7 +90,7 @@ function Keeper({ name, except }: Props) {
   return (
     <div ref={place}>
       {found && (
-        <section aria-label="Unfinished event" className="rounded-lg border border-line bg-surface px-4 py-3">
+        <section aria-label="Unfinished event" className="rounded-3xl border border-line bg-surface px-6 py-5">
           <p>You did not finish an event on {formatRecent(new Date(found.at))}. This is saved only on this device.</p>
           <div className="flex flex-wrap gap-x-6">
             <button

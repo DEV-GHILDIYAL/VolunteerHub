@@ -13,7 +13,7 @@ export default async function NgosPage({ searchParams }: PageProps<"/ngos">) {
   const { ngos, more } = await publicNgos(page);
   return (
     <>
-      <section className="-mt-56 bg-steel pt-56 sm:-mt-20 sm:pt-20">
+      <section className="-mt-56 band pt-56 sm:-mt-20 sm:pt-20">
         <div className="mx-auto max-w-6xl px-4 pt-10 pb-10 sm:px-6 sm:pt-14">
           <h1 className="text-5xl leading-none tracking-tighter sm:text-7xl">NGOs</h1>
           <p className="mt-4 max-w-prose text-lg">We checked the registration of each one, and that the person who posts here speaks for it.</p>
@@ -37,12 +37,13 @@ export default async function NgosPage({ searchParams }: PageProps<"/ngos">) {
             {more && <Link href={`/ngos?page=${page + 1}`} className={link}>More NGOs</Link>}
           </nav>
         )}
-        <p className="mt-10">
-          Do you run an NGO?{" "}
-          <Link href="/ngo" className={link}>
-            Register it here
+        <section className="ngo-glow on-dark mt-10 rounded-4xl px-6 py-10 text-on-primary sm:px-10">
+          <h2 className="text-3xl tracking-tighter sm:text-4xl">Do you run an NGO?</h2>
+          <p className="mt-2 max-w-md text-lg">It is free. We check your registration, and then you can post events.</p>
+          <Link href="/ngo" className="mt-6 inline-flex min-h-14 items-center rounded-full bg-surface px-7 text-lg font-semibold text-ink hover:bg-subtle">
+            Register your NGO
           </Link>
-        </p>
+        </section>
       </div>
     </>
   );

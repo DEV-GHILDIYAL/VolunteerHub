@@ -5,7 +5,7 @@ import { useId, useState, useSyncExternalStore, type ComponentProps, type ReactN
 import { loggedOut } from "@/lib/logged-out";
 
 const noChange = () => () => {};
-const button = "inline-flex min-h-12 items-center justify-center rounded-lg px-6 text-lg font-medium";
+const button = "inline-flex min-h-14 items-center justify-center rounded-full px-6 text-lg font-semibold";
 export const textButton =
   "inline-flex min-h-11 cursor-pointer items-center font-medium text-primary underline underline-offset-4 hover:text-primary-hover";
 
@@ -14,7 +14,7 @@ export function Notice({ kind, children }: { kind: "error" | "success"; children
   return (
     <div
       role={kind === "error" ? "alert" : "status"}
-      className={`flex gap-3 rounded-lg px-4 py-3 ${kind === "error" ? "bg-error-tint text-error" : "bg-success-tint text-success"}`}
+      className={`flex gap-3 rounded-2xl px-5 py-4 ${kind === "error" ? "bg-error-tint text-error" : "bg-success-tint text-success"}`}
     >
       <Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
       <div className="min-w-0 font-medium">{children}</div>
@@ -25,12 +25,17 @@ export function Notice({ kind, children }: { kind: "error" | "success"; children
 type FormProps = {
   submit: string;
   quiet?: boolean;
+  /** Empties the form once it is sent. */
+  clears?: boolean;
   /** Returns what went wrong, or nothing. */
   onSubmit: (data: FormData) => Promise<ReactNode | void>;
   children?: ReactNode;
 };
 
-export function Form({ submit, quiet, onSubmit, children }: FormProps) {
+/** On a phone the message can be under the edge of the screen. */
+const show = (message: HTMLElement | null) => message?.scrollIntoView({ block: "nearest" });
+
+export function Form({ submit, quiet, clears, onSubmit, children }: FormProps) {
   const [error, setError] = useState<ReactNode>();
   const [busy, setBusy] = useState(false);
   // Off until the script has loaded: a plain browser submit would not reach the login service.
@@ -44,8 +49,12 @@ export function Form({ submit, quiet, onSubmit, children }: FormProps) {
         if (busy) return;
         setBusy(true);
         setError(undefined);
+        // Kept, because the event forgets its form after the first wait.
+        const form = event.currentTarget;
         try {
-          setError((await onSubmit(new FormData(event.currentTarget))) || undefined);
+          const problem = await onSubmit(new FormData(form));
+          setError(problem || undefined);
+          if (!problem && clears) form.reset();
         } catch {
           setError("We could not reach VolunteerHub. Check your internet and try again.");
         } finally {
@@ -55,6 +64,7 @@ export function Form({ submit, quiet, onSubmit, children }: FormProps) {
     >
       {children}
       {error && (
+       <div ref={show}>
         <Notice kind="error">
           {error}
           {error === loggedOut && (
@@ -63,6 +73,7 @@ export function Form({ submit, quiet, onSubmit, children }: FormProps) {
             </a>
           )}
         </Notice>
+       </div>
       )}
       <button
         disabled={!ready}

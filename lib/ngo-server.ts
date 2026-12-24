@@ -57,6 +57,11 @@ const messages: Record<string, string> = {
   EXPIRED: "This registration has expired.",
   BAD_FILE: "This file is not a PDF, JPG or PNG.",
   BAD_PICTURE: "This is not a JPG, PNG or WebP picture. Choose another one.",
+  PHOTOS_CLOSED: "Photos can be added from the start of the event until 60 days after its end.",
+  TOO_MANY_PHOTOS: "An event can have 50 photos at most. Remove one first.",
+  TOO_MANY_PUBLIC: "Five photos of an event can be public at most. Take one back first.",
+  QUESTIONS_CHANGED: "The NGO has just changed its questions. Reload the page, then join again.",
+  ANSWERS_REQUIRED: "Answer all questions of the NGO.",
   TOO_BIG: "This file is larger than 5 MB.",
   STORAGE_FULL: "We cannot take more files right now. Try again tomorrow.",
   NOT_ALLOWED: "You cannot do this.",
@@ -109,18 +114,23 @@ const messages: Record<string, string> = {
   DUPLICATE: "Another NGO is already approved with this registration number, type and state.",
 };
 
+/** What an error means, in plain words. */
+export function explain(error: unknown): string {
+  if (error instanceof InputError) return error.message;
+  const { code, message } = error as { code?: string; message: string };
+  // P0001 is raised by our own functions; 42501 is a row the person may not change.
+  const known = code === "P0001" ? messages[message] : code === "42501" ? messages.NOT_OPEN : undefined;
+  if (known) return known;
+  // The full error can contain what the person typed.
+  console.error("A change was not saved:", code ?? "unknown error");
+  return "Something went wrong on our side. Try again in a minute.";
+}
+
 /** Runs a change and returns what went wrong in plain words, or nothing. */
 export async function change(userId: string, work: (client: PoolClient) => Promise<unknown>): Promise<string | undefined> {
   try {
     await asUser(userId, work);
   } catch (error) {
-    if (error instanceof InputError) return error.message;
-    const { code, message } = error as { code?: string; message: string };
-    // P0001 is raised by our own functions; 42501 is a row the person may not change.
-    const known = code === "P0001" ? messages[message] : code === "42501" ? messages.NOT_OPEN : undefined;
-    if (known) return known;
-    // The full error can contain what the person typed.
-    console.error("A change was not saved:", code ?? "unknown error");
-    return "Something went wrong on our side. Try again in a minute.";
+    return explain(error);
   }
 }

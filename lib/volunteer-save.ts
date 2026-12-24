@@ -11,10 +11,10 @@ export const saveContactsWith = (client: PoolClient, userId: string, { phone, em
     [userId, phone, emergency_name, emergency_phone],
   );
 
-export const saveLikesWith = (client: PoolClient, userId: string, { city, state, causes, languages, days, mode }: Likes) =>
+export const saveLikesWith = (client: PoolClient, userId: string, { city, state, causes, languages, skills, days, mode }: Likes) =>
   client.query(
-    `insert into public.volunteers (user_id, city, state, causes, languages, days, mode) values ($1, $2, $3, $4, $5, $6, $7)
+    `insert into public.volunteers (user_id, city, state, causes, languages, skills, days, mode) values ($1, $2, $3, $4, $5, $6, $7, $8)
      on conflict (user_id) do update set city = excluded.city, state = excluded.state, causes = excluded.causes,
-       languages = excluded.languages, days = excluded.days, mode = excluded.mode`,
-    [userId, city, state, causes, languages, days, mode],
+       languages = excluded.languages, skills = excluded.skills, days = excluded.days, mode = excluded.mode`,
+    [userId, city, state, causes, languages, skills, days, mode],
   );

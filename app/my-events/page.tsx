@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LeaveButton } from "@/components/leave-button";
+import { PageHead, pill } from "@/components/page-head";
 import { Standing } from "@/components/standing";
 import { dateBlock, formatTimes } from "@/lib/event";
 import { requireUser } from "@/lib/session";
@@ -56,20 +57,22 @@ export default async function MyEventsPage() {
   const coming = events.filter((event) => event.ends_at > now && isActive(event.status)).reverse();
   const rest = events.filter((event) => !coming.includes(event));
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14">
-      <div className="flex flex-wrap items-end justify-between gap-x-6">
-        <h1 className="text-5xl leading-none tracking-tighter sm:text-6xl">My events</h1>
-        <Link href="/my-hours" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+    <PageHead
+      title="My events"
+      aside={
+        <Link href="/my-hours" className={pill}>
           Your hours and certificates
         </Link>
-      </div>
+      }
+    >
+     <div className="max-w-4xl">
       {coming.length ? (
-        <section className="mt-10">
+        <section>
           <h2 className="text-2xl tracking-tight">Coming up</h2>
           <Rows events={coming} />
         </section>
       ) : (
-        <div className="mt-8 rounded-3xl bg-surface px-6 py-12">
+        <div className="rounded-3xl bg-surface px-6 py-12">
           <p className="text-lg">You have not joined a coming event.</p>
           <Link href="/events" className="mt-5 inline-flex min-h-14 items-center rounded-full bg-primary px-6 text-lg font-semibold text-on-primary hover:bg-primary-hover">
             Find an event
@@ -82,6 +85,7 @@ export default async function MyEventsPage() {
           <Rows events={rest} />
         </section>
       )}
-    </div>
+     </div>
+    </PageHead>
   );
 }

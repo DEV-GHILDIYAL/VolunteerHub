@@ -3,9 +3,9 @@ import { consume, emailsOf } from "./auth";
 import { sendEmail } from "./email";
 
 /** One email an hour for each kind, however many arrive. The admin page shows the full list. */
-export async function tellAdmins(ids: string[], what: "NGO" | "event" | "picture") {
+export async function tellAdmins(ids: string[], what: "NGO" | "event" | "picture" | "photo") {
   if (!(await consume(`admin-mail:${what}`, { window: 3600, max: 1 })).allowed) return;
-  const one = what === "picture" ? "A picture" : `An ${what}`;
+  const one = what === "picture" || what === "photo" ? `A ${what}` : `An ${what}`;
   for (const to of (await emailsOf(ids)).values()) {
     await sendEmail({
       to,

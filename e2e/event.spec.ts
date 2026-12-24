@@ -14,10 +14,11 @@ async function fillEvent(page: Page, title: string, city: string) {
   await page.getByLabel("State").selectOption("Goa");
   await page.getByLabel("PIN code").fill("403001");
   await page.getByLabel("Risks").fill("Sun and sharp waste");
-  await page.getByLabel("First aid").fill("Ravi has the kit");
+  await page.getByRole("textbox", { name: "First aid" }).fill("Ravi has the kit");
   await page.getByLabel("Facilities for women").fill("Public toilet at the circle");
   await page.getByLabel("Number of volunteers").fill("30");
   await page.getByLabel("How volunteers get a place").selectOption("instant");
+  await page.locator("summary", { hasText: "Languages (optional)" }).click();
   await page.getByRole("checkbox", { name: "Hindi" }).check();
   await page.getByLabel("Coordinator’s name").fill("Ravi Naik");
   await page.getByLabel("Coordinator’s phone number").fill("+91 98765 43210");

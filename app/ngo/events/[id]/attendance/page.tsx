@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHead, pill } from "@/components/page-head";
 import { notFound } from "next/navigation";
 import { Notice } from "@/components/form";
 import { formatMoment, formatRecent, formatWhen } from "@/lib/event";
@@ -24,13 +25,8 @@ export default async function AttendancePage({ params, searchParams }: PageProps
   const result = (person: (typeof people)[number]) =>
     person.status === "attended" ? `${formatHours(person.minutes)} given` : person.status === "no_show" ? "Marked as absent" : "";
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Link href={`/ngo/events/${event.id}`} className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
-        <span className="min-w-0 break-words">{event.title}</span>
-      </Link>
-      <h1 className="mt-2 text-4xl tracking-tighter sm:text-5xl">Attendance</h1>
-      <p className="mt-3 text-lg">{formatWhen(event.starts_at, event.ends_at)}</p>
-      <p className="mt-1 max-w-prose text-muted">
+    <PageHead narrow back={[`/ngo/events/${event.id}`, event.title]} title="Attendance" intro={formatWhen(event.starts_at, event.ends_at)}>
+      <p className="max-w-prose text-muted">
         {open
           ? `Look at each person and match the name to the face. Times save by themselves. Hours count only inside the time of the event, in full quarter hours, from 30 minutes on, and 6 hours a day at most. The list closes on ${formatMoment(listCloses(event))}.`
           : listOpens(event) > now
@@ -38,7 +34,7 @@ export default async function AttendancePage({ params, searchParams }: PageProps
             : "The list is closed, because more than 72 hours have passed since the event."}
       </p>
       {people.length > 0 && listCloses(event) >= now && (
-        <Link href={`/ngo/events/${event.id}/print`} className="mt-2 inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
+        <Link href={`/ngo/events/${event.id}/print`} className={`${pill} mt-4`}>
           Print a list of names
         </Link>
       )}
@@ -50,6 +46,9 @@ export default async function AttendancePage({ params, searchParams }: PageProps
       {submitted && (
         <div className="mt-5">
           <Notice kind="success">{listResult(event, people)}</Notice>
+          <Link href={`/ngo/events/${event.id}/photos`} className={`${pill} mt-3`}>
+            Now add photos
+          </Link>
         </div>
       )}
       {!people.length ? (
@@ -80,6 +79,6 @@ export default async function AttendancePage({ params, searchParams }: PageProps
           ))}
         </ul>
       )}
-    </div>
+    </PageHead>
   );
 }

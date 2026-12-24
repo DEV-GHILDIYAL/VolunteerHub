@@ -12,7 +12,7 @@ export default async function ConfirmEmailPage({ searchParams }: PageProps<"/con
   const { token, next: wanted } = await searchParams;
   const next = safeNext(wanted);
   return (
-    <FormPage title="Confirm your email" intro="Enter the password you chose when you signed up.">
+    <FormPage welcome title="Confirm your email" intro="Enter the password you chose when you signed up.">
       {typeof token === "string" && <ConfirmForm token={token} next={next} />}
       <div className="flex flex-wrap gap-x-6">
         <Link href="/forgot-password" className={link}>

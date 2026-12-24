@@ -4,7 +4,7 @@ import { ContactFields } from "@/components/contact-fields";
 import { Checkbox, Field, Form, Select } from "@/components/form";
 import { then } from "@/lib/auth-client";
 import { languages } from "@/lib/event";
-import { causes, states } from "@/lib/ngo";
+import { causes, skills, states } from "@/lib/ngo";
 import { dayChoices, modeChoices, type Contacts, type Likes } from "@/lib/volunteer";
 import { saveLikes } from "./actions";
 
@@ -33,6 +33,7 @@ export function LikesForm({ likes, contacts }: { likes?: Likes; contacts?: Conta
       <Select label="When you are free" name="days" options={Object.entries(dayChoices)} defaultValue={likes?.days ?? "any"} />
       <Select label="In person or online" name="mode" options={Object.entries(modeChoices)} defaultValue={likes?.mode ?? "any"} />
       <Choices legend="Languages you speak" name="languages" options={languages} picked={likes?.languages} />
+      <Choices legend="Skills you can offer" name="skills" options={skills} picked={likes?.skills} />
       <section id="contacts" className="space-y-5 border-t border-line pt-6">
         <div className="space-y-2">
           <h2 className="text-2xl">Your contacts {!contacts && "(optional until you join an event in person)"}</h2>

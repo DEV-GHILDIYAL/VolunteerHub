@@ -5,7 +5,7 @@ import { Form, TextArea } from "@/components/form";
 import { then } from "@/lib/auth-client";
 import { joinEvent } from "./actions";
 
-export function JoinForm({ id, submit, askContacts }: { id: string; submit: string; askContacts: boolean }) {
+export function JoinForm({ id, submit, askContacts, questions }: { id: string; submit: string; askContacts: boolean; questions: string[] }) {
   return (
     <Form submit={submit} onSubmit={then(`/events/${id}`, (data) => joinEvent(id, data))}>
       {askContacts && (
@@ -14,6 +14,12 @@ export function JoinForm({ id, submit, askContacts }: { id: string; submit: stri
           <ContactFields />
         </>
       )}
+      {questions.map((question, i) => (
+        <div key={question}>
+          <input type="hidden" name="question" value={question} />
+          <TextArea label={question} hint={i ? undefined : "The NGO asks this. Only this NGO sees your answer, and we delete it a week after the event."} name={`answer-${i}`} maxLength={500} rows={2} />
+        </div>
+      ))}
       <TextArea label="Support you need (optional)" hint="Like step-free access or a sign language interpreter. Only this NGO sees it." name="needs" maxLength={500} rows={2} required={false} />
     </Form>
   );

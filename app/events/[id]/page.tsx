@@ -7,6 +7,7 @@ import { EventDetails } from "@/components/event-details";
 import { Facts } from "@/components/facts";
 import { LeaveButton } from "@/components/leave-button";
 import { EventPicture, NgoLogo } from "@/components/picture";
+import { PhotoGrid } from "@/components/photos";
 import { Share } from "@/components/share";
 import { Standing } from "@/components/standing";
 import { dateBlock, formatMoment, formatTimes, placesLeft } from "@/lib/event";
@@ -14,10 +15,11 @@ import { isId, myEvent, publicEvent, publicNgo, type Event } from "@/lib/event-s
 import { formatHours, listCloses } from "@/lib/hours";
 import { formatDate } from "@/lib/ngo";
 import { pictureUrl } from "@/lib/pictures";
+import { photosOf } from "@/lib/photos-server";
 import { getSession } from "@/lib/session";
 import { sharePicture } from "@/lib/share";
 import { isActive } from "@/lib/volunteer";
-import { myContacts, myPlace } from "@/lib/volunteer-server";
+import { myAnswers, myContacts, myPlace } from "@/lib/volunteer-server";
 import { FeedbackForm } from "./feedback";
 import { JoinForm } from "./join";
 
@@ -81,10 +83,16 @@ async function JoinPanel({ event }: { event: Event }) {
   }
 
   if (session && place && isActive(place.status)) {
+    const answers = over ? null : await myAnswers(session.user.id, event.id);
     const contacts = place.status === "confirmed" && event.mode === "in_person" && !over ? await myContacts(session.user.id) : undefined;
     return (
       <Panel title="You and this event">
         <Standing event={place} />
+        {answers?.map(({ q, a }) => (
+          <p key={q} className="break-words whitespace-pre-line">
+            <span className="text-muted">{q}</span> {a}
+          </p>
+        ))}
         {place.status === "confirmed" && over && (
           <p>
             {listCloses(event) > now
@@ -193,6 +201,15 @@ async function JoinPanel({ event }: { event: Event }) {
     return (
       <Panel title="Joining is closed">
         <p>{closed}</p>
+        {!session && event.starts_at <= now && (
+          <p>
+            Were you there?{" "}
+            <Link href={`/login?next=/events/${event.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
+              Log in
+            </Link>{" "}
+            to see your hours, and photos if the NGO added some.
+          </p>
+        )}
       </Panel>
     );
   }
@@ -208,6 +225,7 @@ async function JoinPanel({ event }: { event: Event }) {
           id={event.id}
           submit={approval ? "Ask to join" : full ? "Join the waiting list" : "Join this event"}
           askContacts={event.mode === "in_person" && !(await myContacts(session.user.id))}
+          questions={event.questions}
         />
       ) : (
         <>
@@ -235,6 +253,10 @@ export default async function EventPage(props: Props) {
   const event = await load(props);
   const ngo = await publicNgo(event.ngo_id);
   const [day, month] = dateBlock(event.starts_at);
+  const over = event.status === "published" && event.starts_at <= new Date();
+  const user = over ? (await getSession())?.user.id : undefined;
+  const [open, mine] = over ? await Promise.all([photosOf("", event.id), user && !(await myEvent(user, event.id)) && (await myPlace(user, event.id))?.status === "attended" ? photosOf(user, event.id) : []]) : [[], []];
+  const more = mine.filter(({ id }) => !open.some((photo) => photo.id === id));
   return (
     <div className="mx-auto max-w-6xl px-4 pt-2 pb-16 sm:px-6">
       <Link href="/events" className="inline-flex min-h-11 items-center font-medium text-primary underline underline-offset-4">
@@ -268,6 +290,22 @@ export default async function EventPage(props: Props) {
         <section className="mt-6 rounded-3xl bg-error-tint px-6 py-5">
           <h2 className="text-xl text-error">This event is cancelled</h2>
           {event.status_reason && <p className="mt-1 break-words whitespace-pre-line">{event.status_reason}</p>}
+        </section>
+      )}
+      {open.length + more.length > 0 && (
+        <section id="photos" className="mt-10 rounded-3xl bg-surface p-6 sm:p-7">
+          <h2 className="text-2xl">Photos</h2>
+          {open.length > 0 && (
+            <div className="mt-4">
+              <PhotoGrid photos={open} of={event.title} />
+            </div>
+          )}
+          {more.length > 0 && (
+            <>
+              <p className="mt-4 mb-4 max-w-prose">You see {open.length ? "these" : "them"} because you were there. Visitors do not. Please do not pass them on without asking the people in them.</p>
+              <PhotoGrid photos={more} of={event.title} />
+            </>
+          )}
         </section>
       )}
       <EventDetails event={event} panel={event.status === "published" && <JoinPanel event={event} />}>

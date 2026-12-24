@@ -27,7 +27,7 @@ test("an NGO applies, an admin asks for a change and then approves it", async ({
 
   await logIn(page, email);
   await expect(page).toHaveURL("/account");
-  await page.getByRole("link", { name: "Open your NGO page" }).click();
+  await page.getByRole("link", { name: "Register your NGO" }).click();
   await expect(page.getByRole("heading", { name: "Register your NGO" })).toBeVisible();
   await looksRight(page);
   await page.getByRole("link", { name: "Start the application" }).click();
@@ -138,7 +138,7 @@ test("someone who runs an NGO finds it in the menu and on their account", async 
   await verifiedNgo(email, "Beach Trust Menu");
   await logIn(page, email);
   await expect(page).toHaveURL("/account");
-  await expect(page.getByText("Beach Trust Menu")).toBeVisible();
+  await expect(page.getByText("Beach Trust Menu").first()).toBeVisible();
   await looksRight(page);
   const menu = page.getByRole("navigation", { name: "Main" });
   await expect(menu.getByRole("link", { name: "Safety" })).toHaveCount(0);

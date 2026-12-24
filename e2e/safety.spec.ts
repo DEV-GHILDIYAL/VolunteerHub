@@ -30,7 +30,8 @@ test("a visitor reports an event, an NGO reports a volunteer, and an admin acts 
   await page.goto(`/events/${eventId}`);
   await page.getByRole("link", { name: "Report this event" }).click();
   await looksRight(page);
-  await page.getByRole("link", { name: "Log in to report" }).click();
+  await page.getByRole("link", { name: "log in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
   await page.getByLabel("Email").fill(volunteer);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Log in" }).click();

@@ -2,6 +2,10 @@
 
 export const kinds = { trust: "Trust", society: "Society", section8: "Section 8 company" } as const;
 
+export const skills = [
+  "Accounting", "Carpentry and repairs", "Computers", "Cooking", "Design", "Driving", "Event planning", "First aid",
+  "Medical", "Photography", "Sign language", "Social media", "Teaching", "Translation", "Writing",
+] as const;
 export const causes = [
   "Animals", "Arts and culture", "Children", "Disability", "Disaster relief", "Education", "Elderly care",
   "Environment", "Food and hunger", "Health", "Livelihoods", "Women",

@@ -1,10 +1,15 @@
-import { Circle, CircleCheck } from "lucide-react";
+import { CalendarDays, Circle, CircleCheck, Globe, Image as ImageIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormPage } from "@/components/form-page";
 import { NgoStatus } from "@/components/ngo-status";
+import { PageHead, Tile, Tiles } from "@/components/page-head";
+import { asUser } from "@/lib/db";
+import { workLeft } from "@/lib/event";
+import { myWork } from "@/lib/event-server";
 import { formatDate } from "@/lib/ngo";
 import { isOpen, myNgo, type Ngo } from "@/lib/ngo-server";
+import { picturesOf } from "@/lib/pictures-server";
 import { getSession } from "@/lib/session";
 import { Reopen, SendApplication } from "./forms";
 
@@ -44,7 +49,7 @@ export default async function NgoPage() {
         <p className="font-medium">Never upload an Aadhaar card. We do not need it.</p>
         <Link
           href={session ? "/ngo/details" : "/sign-up?next=/ngo"}
-          className="flex min-h-12 items-center justify-center rounded-lg bg-primary px-6 text-lg font-medium text-on-primary hover:bg-primary-hover active:bg-primary-active"
+          className="flex min-h-14 items-center justify-center rounded-full bg-primary px-6 text-lg font-semibold text-on-primary hover:bg-primary-hover active:bg-primary-active"
         >
           {session ? "Start the application" : "Create an account and start"}
         </Link>
@@ -61,6 +66,9 @@ export default async function NgoPage() {
   }
 
   const { ngo, files } = mine;
+  const work = [...(await myWork(ngo.owner_id)).values()];
+  const todo = workLeft(work);
+  const pictures = await asUser(ngo.owner_id, (client) => picturesOf(client, { ngo: ngo.id }));
   const has = (kind: string) => files.some((file) => file.kind === kind);
   const parts = [
     { href: "/ngo/details", label: "NGO details", done: true },
@@ -70,39 +78,28 @@ export default async function NgoPage() {
   const expired = ngo.status === "verified" && !ngo.can_publish;
 
   return (
-    <FormPage title="Your NGO">
-      <div className="space-y-3">
-        <p className="text-xl font-bold break-words">{ngo.legal_name}</p>
-        <p>
-          <NgoStatus status={ngo.status} canPublish={ngo.can_publish} />
-        </p>
-        <p>{expired ? "The approval has run out, so this NGO cannot post events until we check it again." : next[ngo.status]}</p>
+    <PageHead title={ngo.legal_name} aside={<NgoStatus status={ngo.status} canPublish={ngo.can_publish} />} intro={expired ? "The approval has run out, so this NGO cannot post events until we check it again." : next[ngo.status]}>
+      {ngo.status === "verified" && (
+        <Tiles>
+          <Tile href="/ngo/events" Icon={CalendarDays} title="Your events" busy={Boolean(todo)}>
+            {todo || "Create, change and look back"}
+          </Tile>
+          <Tile href="/ngo/pictures" Icon={ImageIcon} title="Logo and cover picture">
+            {pictures.some(({ kind, state }) => kind === "logo" && state !== "refused") ? "Change what visitors see" : "You have no logo yet"}
+          </Tile>
+          <Tile href={`/ngos/${ngo.id}`} Icon={Globe} title="Your public page">
+            What visitors read about you
+          </Tile>
+        </Tiles>
+      )}
+     <div className="mt-8 max-w-2xl space-y-5">
         {ngo.status === "verified" && ngo.verified_until && (
-          <p className="font-medium">
+          <p className="text-lg font-medium">
             {expired ? "Approved until" : "Approval lasts until"} {formatDate(ngo.verified_until)}
           </p>
         )}
-      </div>
-      {ngo.status === "verified" && (
-        <Link
-          href="/ngo/events"
-          className="flex min-h-12 items-center justify-center rounded-lg bg-primary px-6 text-lg font-medium text-on-primary hover:bg-primary-hover active:bg-primary-active"
-        >
-          Your events
-        </Link>
-      )}
-      {ngo.status === "verified" && (
-        <p className="flex flex-wrap gap-x-6">
-          <Link href="/ngo/pictures" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
-            Logo and cover picture
-          </Link>
-          <Link href={`/ngos/${ngo.id}`} className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">
-            Your public page
-          </Link>
-        </p>
-      )}
       {ngo.status_reason && (
-        <section className="rounded-lg border border-line bg-surface px-4 py-3">
+        <section className="rounded-3xl border border-line bg-surface px-6 py-5">
           <h2 className="text-lg">What the admin wrote</h2>
           <p className="mt-1 break-words whitespace-pre-line">{ngo.status_reason}</p>
         </section>
@@ -110,7 +107,7 @@ export default async function NgoPage() {
 
       {isOpen(ngo.status) && (
         <>
-          <ol className="divide-y divide-line border-y border-line">
+          <ol className="divide-y divide-line rounded-3xl bg-surface px-6 py-2">
             {parts.map((part) => (
               <li key={part.href} className="flex items-center justify-between gap-4 py-2">
                 <Link href={part.href} className="inline-flex min-h-11 items-center text-lg font-medium text-primary underline underline-offset-4">
@@ -137,6 +134,7 @@ export default async function NgoPage() {
             : "We check an NGO again after a change. Until that is done, visitors cannot see its events, volunteers are told not to go, and attendance lists are closed. Do this only when you have no event in the next days."}
         </Reopen>
       )}
-    </FormPage>
+     </div>
+    </PageHead>
   );
 }

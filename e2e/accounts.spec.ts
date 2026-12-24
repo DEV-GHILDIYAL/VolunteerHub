@@ -93,7 +93,7 @@ test("an admin needs two-factor login", async ({ page, request }) => {
   await expect(script("add", email)).rejects.toThrow(/two-factor/);
 
   await logIn(page, email);
-  await page.getByLabel("Your password").fill(password);
+  await page.getByLabel("Your password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Set up two-factor login" }).click();
   await expect(page.getByRole("img", { name: "QR code" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -125,7 +125,7 @@ test("an admin needs two-factor login", async ({ page, request }) => {
 
   // Turning two-factor off ends admin rights, so a stolen password cannot bring them back.
   await page.goto("/account");
-  await page.getByLabel("Your password").fill(password);
+  await page.getByLabel("Your password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Turn off two-factor login" }).click();
   await expect(page.getByText("Not set up")).toBeVisible();
   expect((await page.goto("/admin"))?.status()).toBe(404);

@@ -5,6 +5,7 @@ export const reportKinds = {
   child_safety: "A child is or was at risk",
   harassment: "Harassment or violence",
   unsafe: "Unsafe place or work",
+  photo: "This photo should not be here",
   money: "Someone asked for money",
   discrimination: "Discrimination",
   fake: "Fake event, NGO or details",
@@ -20,10 +21,11 @@ const pages = [
   "my-events",
   "my-hours",
   "account/volunteer",
-  `report(?:\\?(?:event|ngo|volunteer)=${uuid}(?:&kind=attendance)?)?`,
+  "ngo/pictures",
+  `report(?:\\?(?:event|ngo|volunteer|photo)=${uuid}(?:&kind=attendance)?)?`,
   "ngo(?:/(?:details|contact|documents|events))?",
   `ngo/events/new(?:\\?copy=${uuid})?`,
-  `ngo/events/${uuid}(?:/(?:edit|attendance|volunteers|print))?`,
+  `ngo/events/${uuid}(?:/(?:edit|attendance|volunteers|print|photos))?`,
   "admin(?:/reports)?",
   `admin/(?:events|ngos)/${uuid}`,
 ];
@@ -37,3 +39,13 @@ export function safeNext(value: unknown) {
 
 /** A login or sign-up address that remembers where the person wanted to go. */
 export const withNext = (page: string, next: string) => (next === "/account" ? page : `${page}${page.includes("?") ? "&" : "?"}next=${encodeURIComponent(next)}`);
+
+/** One home has a whole /64 of IPv6 addresses, so only the first four groups count. */
+export function homeOf(address: string) {
+  if (!address.includes(":")) return address;
+  const [head = "", tail] = address.toLowerCase().split("::");
+  const left = head.split(":").filter(Boolean);
+  const right = tail === undefined ? [] : tail.split(":").filter(Boolean);
+  const all = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill("0"), ...right];
+  return all.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":");
+}

@@ -5,29 +5,11 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { removePicture } from "@/app/ngo/actions";
 import { pictureKinds, type Picture, type PictureKind } from "@/lib/pictures";
+import { shrink } from "@/lib/shrink";
 import { Notice, textButton } from "./form";
 import { PictureView } from "./picture";
 
 const lost = "We could not reach VolunteerHub. Check your internet and try again.";
-
-/** Photos from a phone are often larger than we take, and slow to send. */
-async function shrink(file: File): Promise<Blob> {
-  if (file.size < 1_000_000) return file;
-  try {
-    const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
-    const scale = Math.min(1, 2000 / Math.max(picture.width, picture.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(picture.width * scale);
-    canvas.height = Math.round(picture.height * scale);
-    canvas.getContext("2d")!.drawImage(picture, 0, 0, canvas.width, canvas.height);
-    picture.close();
-    // Only a PNG can be see-through.
-    const small = await new Promise<Blob | null>((done) => canvas.toBlob(done, file.type === "image/png" ? "image/png" : "image/jpeg", 0.9));
-    return small && small.size < file.size ? small : file;
-  } catch {
-    return file;
-  }
-}
 
 async function send(kind: PictureKind, event: string | undefined, file: File): Promise<string | undefined> {
   const body = await shrink(file);
@@ -83,7 +65,7 @@ export function PictureUpload({ kind, event, pictures, withEvent }: Props) {
         </div>
       ))}
       {refused && (
-        <div className="rounded-lg border border-line bg-surface px-4 py-3">
+        <div className="rounded-3xl border border-line bg-surface px-6 py-5">
           <p className="inline-flex items-center gap-1.5 font-medium">
             <CircleX className="size-4 shrink-0" aria-hidden="true" /> We did not accept your picture
           </p>
@@ -114,7 +96,7 @@ export function PictureUpload({ kind, event, pictures, withEvent }: Props) {
 
 /** Stands above every upload. */
 export const PictureRules = () => (
-  <p className="max-w-prose rounded-lg bg-warning-tint px-4 py-3 font-medium text-warning">
+  <p className="max-w-prose rounded-2xl bg-warning-tint px-5 py-4 font-medium text-warning">
     Use only pictures that belong to you. Ask people before you show their faces, and never show the face of a child.
   </p>
 );

@@ -14,7 +14,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next = safeNext(wanted);
   if (await getSession()) redirect(next);
   return (
-    <FormPage title="Log in" intro={next === "/account" ? undefined : "Log in to go on. Then you come back to the page you wanted."}>
+    <FormPage welcome title="Log in" intro={next === "/account" ? undefined : "Log in to go on. Then you come back to the page you wanted."}>
       {reset && <Notice kind="success">Your new password is saved. Log in with it.</Notice>}
       <LoginForm next={next} />
       <p>

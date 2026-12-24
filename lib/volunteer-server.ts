@@ -3,7 +3,7 @@ import { cache } from "react";
 import { asUser } from "./db";
 import type { EventSummary } from "./event-server";
 import { suggestable } from "./event-server";
-import { whyItFits, type Contacts, type Likes, type Standing } from "./volunteer";
+import { whyItFits, type Answer, type Contacts, type Likes, type Standing } from "./volunteer";
 
 export type MyEvent = {
   id: string;
@@ -34,6 +34,7 @@ export type Volunteer = {
   status: "pending" | "confirmed" | "waitlisted" | "attended" | "no_show";
   queued_at: Date;
   needs: string | null;
+  answers: Answer[] | null;
   phone: string | null;
   emergency_name: string | null;
   emergency_phone: string | null;
@@ -56,7 +57,7 @@ export const myLikes = cache((userId: string) =>
   asUser(
     userId,
     async (client) =>
-      (await client.query<Likes>("select city, state, causes, languages, days, mode from public.volunteers where user_id = $1", [userId])).rows[0],
+      (await client.query<Likes>("select city, state, causes, languages, skills, days, mode from public.volunteers where user_id = $1", [userId])).rows[0],
   ),
 );
 export const myContacts = (userId: string) =>
@@ -78,3 +79,11 @@ export async function pickedFor(userId: string, likes: Likes): Promise<(EventSum
     .sort((a, b) => b.points - a.points || a.starts_at.getTime() - b.starts_at.getTime())
     .slice(0, 4);
 }
+
+/** What this person answered to the questions of the NGO. */
+export const myAnswers = (userId: string, eventId: string) =>
+  asUser(
+    userId,
+    async (client) =>
+      (await client.query<{ answers: Answer[] | null }>("select answers from public.applications where event_id = $1 and user_id = $2", [eventId, userId])).rows[0]?.answers,
+  );

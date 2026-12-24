@@ -30,7 +30,7 @@ test("one person on two lists does not hold up the hours of the others", async (
   );
   const event = await newEvent(ngo, `Clean the beach ${id}`, -2.1, [asha!, kabir!, meera!]);
   await logIn(page, ngo);
-  await expect(page.getByRole("link", { name: "3 volunteers wait for your NGO: open your events" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Attendance to finish for 3 people" })).toBeVisible();
   await looksRight(page);
   await page.goto(`/ngo/events/${event}/attendance`);
   await page.getByRole("button", { name: "All 3 came the whole time" }).click();
@@ -120,7 +120,7 @@ test("the NGO sees its own event as its own, and a deleted account leaves nothin
   // People count on a coming event, so the account cannot go before it.
   await sql("update public.events set status = 'cancelled' where id = $1", [event]);
   await page.goto("/account/delete");
-  await page.getByLabel("Your password").fill(password);
+  await page.getByLabel("Your password", { exact: true }).fill(password);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Delete my account for good" }).click();
   await expect(page).toHaveURL("/goodbye");

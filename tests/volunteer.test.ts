@@ -494,10 +494,11 @@ test("the forms refuse what makes no sense", () => {
 
 test("picks are scored by cause, place, day and language", () => {
   // A Saturday.
-  const at = { cause: "Health", city: "Pune", state: "Maharashtra", mode: "in_person" as const, languages: ["Hindi"], starts_at: new Date("2027-01-09T04:00:00Z") };
-  const likes = { city: "pune ", state: "Maharashtra", causes: ["Health"], languages: ["Hindi"], days: "weekend" as const, mode: "any" as const };
+  const at = { cause: "Health", city: "Pune", state: "Maharashtra", mode: "in_person" as const, languages: ["Hindi"], skills: ["Teaching"], starts_at: new Date("2027-01-09T04:00:00Z") };
+  const likes = { city: "pune ", state: "Maharashtra", causes: ["Health"], languages: ["Hindi"], skills: [] as string[], days: "weekend" as const, mode: "any" as const };
   const now = new Date("2027-01-01T00:00:00Z");
   expect(whyItFits(at, likes, now)).toEqual({ points: 85, why: "Matches Health, in Pune" });
+  expect(whyItFits(at, { ...likes, skills: ["Teaching"] }, now)).toEqual({ points: 100, why: "Matches Health, uses your skill: Teaching, in Pune" });
   expect(whyItFits({ ...at, city: "Mumbai" }, likes, now).points).toBe(70);
   expect(whyItFits(at, { ...likes, days: "weekday" }, now).points).toBe(70);
   expect(whyItFits({ ...at, mode: "online", city: null, state: null }, likes, now)).toEqual({ points: 85, why: "Matches Health, online" });

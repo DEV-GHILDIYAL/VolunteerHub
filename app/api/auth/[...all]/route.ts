@@ -10,6 +10,7 @@ const open = new Set([
   "POST /request-password-reset",
   "POST /reset-password",
   "POST /send-verification-email",
+  "POST /change-password",
   "POST /two-factor/enable",
   "POST /two-factor/verify-totp",
   "POST /two-factor/verify-backup-code",

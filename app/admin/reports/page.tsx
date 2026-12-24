@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHead, pill } from "@/components/page-head";
 import { asUser } from "@/lib/db";
 import { formatMoment } from "@/lib/event";
 import { reportKinds, type ReportKind } from "@/lib/report";
@@ -31,16 +32,17 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   const closed = (await searchParams).closed === "1";
   const reports = await asUser(admin.id, async (client) => (await client.query<Report>("select * from public.all_reports($1)", [!closed])).rows);
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <Link href="/admin" className={link}>
-        Admin
-      </Link>
-      <h1 className="mt-2 text-4xl tracking-tighter sm:text-5xl">{closed ? "Closed reports" : "Open reports"}</h1>
-      <Link href={closed ? "/admin/reports" : "/admin/reports?closed=1"} className={`${link} mt-2`}>
-        {closed ? "See the open ones" : "See the closed ones"}
-      </Link>
-      {!reports.length && <p className="mt-6 rounded-3xl bg-surface px-6 py-12 text-lg">There are none.</p>}
-      <ul className="mt-6 space-y-4">
+    <PageHead
+      back={["/admin", "Admin"]}
+      title={closed ? "Closed reports" : "Open reports"}
+      aside={
+        <Link href={closed ? "/admin/reports" : "/admin/reports?closed=1"} className={pill}>
+          {closed ? "See the open ones" : "See the closed ones"}
+        </Link>
+      }
+    >
+      {!reports.length && <p className="rounded-3xl bg-surface px-6 py-12 text-lg">There are none.</p>}
+      <ul className="max-w-4xl space-y-4">
         {reports.map((report) => (
           <li key={report.id} className="rounded-3xl bg-surface p-5 sm:p-7">
             <h2 className="text-2xl tracking-tight">{reportKinds[report.kind]}</h2>
@@ -78,6 +80,6 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
           </li>
         ))}
       </ul>
-    </div>
+    </PageHead>
   );
 }

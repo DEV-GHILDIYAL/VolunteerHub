@@ -5,7 +5,7 @@ import { consume } from "@/lib/auth";
 import { loggedOut } from "@/lib/logged-out";
 import { choice, text } from "@/lib/ngo";
 import { change } from "@/lib/ngo-server";
-import { parseContacts } from "@/lib/volunteer";
+import { parseAnswers, parseContacts } from "@/lib/volunteer";
 import { saveContactsWith } from "@/lib/volunteer-save";
 
 // Each returns what went wrong, or nothing.
@@ -20,7 +20,11 @@ export async function joinEvent(id: string, data: FormData) {
   return change(user.id, async (client) => {
     // The form asks for these only the first time.
     if (data.has("emergency_phone")) await saveContactsWith(client, user.id, parseContacts(data));
-    await client.query("select public.join_event($1, $2)", [id, text(data, "needs", "Support you need", 500, { lines: true, optional: true })]);
+    await client.query("select public.join_event($1, $2, $3)", [
+      id,
+      text(data, "needs", "Support you need", 500, { lines: true, optional: true }),
+      JSON.stringify(parseAnswers(data)),
+    ]);
   });
 }
 

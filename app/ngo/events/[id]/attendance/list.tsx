@@ -84,6 +84,8 @@ function Row({ ref, eventId, person, whole, onEdit, onSave }: RowProps) {
       return undefined;
     }
     if (!result.now) {
+      // Already corrected while this was on its way. The message would come and go, and move the buttons under a thumb.
+      if (!same(next, latest.current)) return undefined;
       setRefused(true);
       return result.problem;
     }
@@ -185,7 +187,8 @@ function Row({ ref, eventId, person, whole, onEdit, onSave }: RowProps) {
                   type="button"
                   className={button}
                   onClick={() => {
-                    beforeAbsent.current = { arrived: now.arrived, left: now.left };
+                    // Not from `now`: two quick taps can come before the page has drawn the first.
+                    beforeAbsent.current = { arrived: latest.current.arrived, left: latest.current.left };
                     void save({ arrived: "", left: "", absent: true });
                   }}
                 >
@@ -284,7 +287,7 @@ export function AttendanceList({ eventId, people, whole, canSubmit }: ListProps)
           <p>Everyone with both times gets hours and a certificate by email. You can fix a mistake and submit again.</p>
           {changed && <p className="font-semibold">You have changes that are saved, but not submitted.</p>}
           {empty.length > 0 && (
-            <p className="rounded-lg bg-warning-tint px-4 py-3 font-medium break-words text-warning">
+            <p className="rounded-2xl bg-warning-tint px-5 py-4 font-medium break-words text-warning">
               Nothing is recorded for {empty.length} {empty.length === 1 ? "person" : "people"}: {nameList(empty)}. They get no hours until you fill them in.
             </p>
           )}

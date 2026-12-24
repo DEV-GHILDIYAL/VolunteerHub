@@ -14,7 +14,7 @@ const looks = {
 export function NgoStatus({ status, canPublish }: { status: Status; canPublish: boolean }) {
   const [label, Icon, colours] = looks[status === "verified" && !canPublish ? "expired" : status];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 font-medium ${colours}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 font-medium ${colours}`}>
       <Icon className="size-4" aria-hidden="true" /> {label}
     </span>
   );

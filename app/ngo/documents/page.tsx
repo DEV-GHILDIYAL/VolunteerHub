@@ -23,7 +23,7 @@ export default async function DocumentsPage() {
       </ul>
       <Link
         href="/ngo"
-        className="flex min-h-12 items-center justify-center rounded-lg bg-primary px-6 text-lg font-medium text-on-primary hover:bg-primary-hover active:bg-primary-active"
+        className="flex min-h-14 items-center justify-center rounded-full bg-primary px-6 text-lg font-semibold text-on-primary hover:bg-primary-hover active:bg-primary-active"
       >
         Continue
       </Link>

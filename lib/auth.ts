@@ -52,6 +52,9 @@ async function enforce(key: string, rule: Rule) {
   if (!allowed) throw new APIError("TOO_MANY_REQUESTS", { code: "TOO_MANY_TRIES", message: "Too many tries.", retryAfter });
 }
 
+/** One line, without signs that turn the text around it. */
+const isName = (name: unknown): name is string => typeof name === "string" && /^[^\p{Cc}\u202A-\u202E\u2066-\u2069]{1,80}$/u.test(name) && /\p{L}/u.test(name.replace(/\p{Default_Ignorable_Code_Point}/gu, ""));
+
 const refuse = (code: string, message: string) => new APIError("BAD_REQUEST", { code, message });
 
 function create() {
@@ -154,7 +157,7 @@ function create() {
           const { rows } = await authDb().query<{ paused: boolean }>("select auth.is_paused('sign_up') as paused");
           if (rows[0]!.paused) throw refuse("PAUSED", "New accounts are paused.");
           const { name, dateOfBirth, acceptTerms } = ctx.body ?? {};
-          if (typeof name !== "string" || !/^[^\p{Cc}\u202A-\u202E\u2066-\u2069]{1,80}$/u.test(name) || !name.trim()) {
+          if (!isName(name)) {
             throw refuse("BAD_NAME", "Enter your name, up to 80 characters.");
           }
           const age = checkBirthDate(dateOfBirth);
@@ -166,10 +169,13 @@ function create() {
         if (ctx.body?.trustDevice) throw refuse("NOT_ALLOWED", "Devices cannot be remembered.");
 
         // Someone using a stolen login must not be able to guess the password here.
-        if (ctx.path === "/two-factor/enable" || ctx.path === "/two-factor/disable") {
+        if (ctx.path === "/two-factor/enable" || ctx.path === "/two-factor/disable" || ctx.path === "/change-password") {
           const session = await getSessionFromCtx(ctx);
           if (session) await enforce(`password:${session.user.id}`, { window: 15 * MINUTE, max: 10 });
         }
+
+        // Whoever else is logged in may be the reason for the new password.
+        if (ctx.path === "/change-password" && ctx.body?.revokeOtherSessions !== true) throw refuse("NOT_ALLOWED", "Other devices must be logged out.");
 
         const limit = accountRules[ctx.path];
         if (!limit) return;
@@ -185,6 +191,16 @@ function create() {
             limitKey("login", ctx.body.email, 0, addressOf(ctx.headers)),
           ]);
         }
+        if (ctx.path === "/change-password" && !(ctx.context.returned instanceof Error)) {
+          const { user } = ctx.context.returned as { user: { email: string } };
+          void sendEmail({
+            to: user.email,
+            subject: "Your password was changed",
+            text: "The password of your VolunteerHub account was just changed, and every other device was logged out. If it was not you, choose a new password now.",
+            button: "Choose a new password",
+            url: `${siteUrl}/forgot-password`,
+          });
+        }
       }),
     },
   });
@@ -198,8 +214,17 @@ export const auth = () => (instance ??= create());
 const refusals: Record<string, string> = {
   ADMIN_ACCOUNT: "An admin’s account cannot be deleted here. Another admin has to take your admin rights away first.",
   EVENTS_COMING: "Your NGO has coming events, and people count on them. Cancel them first, then delete your account.",
+  PHOTO_HIDDEN: "Someone asked us to look at a photo of your NGO. You can delete your account as soon as an admin has decided about it.",
   LIST_OPEN: "An event of your NGO ended less than 72 hours ago, and some volunteers have no attendance yet. Submit the list first, so they get their hours.",
 };
+
+/** Returns what went wrong, or nothing. */
+export async function changeName(userId: string, name: unknown): Promise<string | undefined> {
+  if (!isName(name)) return "Enter your name, up to 80 characters.";
+  // An NGO knows people by their name, so it cannot change all the time.
+  if (!(await consume(`name:${userId}`, { window: 30 * DAY, max: 3 })).allowed) return "You have changed your name three times this month. Try again later.";
+  await authDb().query('update auth."user" set name = $2, "updatedAt" = now() where id = $1', [userId, name.trim()]);
+}
 
 /** Deletes the account for good. Returns what went wrong, or nothing. */
 export async function deleteAccount(user: { id: string; email: string }, password: string, headers: Headers): Promise<string | undefined> {

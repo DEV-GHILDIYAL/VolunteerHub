@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Reset your password" };
 
 export default function ForgotPasswordPage() {
   return (
-    <FormPage title="Reset your password" intro="We will email you a link to choose a new one.">
+    <FormPage welcome title="Reset your password" intro="We will email you a link to choose a new one.">
       <ForgotForm />
     </FormPage>
   );
