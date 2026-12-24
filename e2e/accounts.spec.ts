@@ -23,7 +23,7 @@ test("sign up, confirm the email, log in and log out", async ({ page, request })
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Confirm and log in" }).click();
   await expect(page).toHaveURL("/account");
-  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByText(email).first()).toBeVisible();
   expect((await page.goto("/admin"))?.status()).toBe(404);
 
   await page.goto("/account");
@@ -93,6 +93,7 @@ test("an admin needs two-factor login", async ({ page, request }) => {
   await expect(script("add", email)).rejects.toThrow(/two-factor/);
 
   await logIn(page, email);
+  await page.getByText("Two-factor login", { exact: true }).click();
   await page.getByLabel("Your password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Set up two-factor login" }).click();
   await expect(page.getByRole("img", { name: "QR code" })).toBeVisible();
@@ -105,6 +106,8 @@ test("an admin needs two-factor login", async ({ page, request }) => {
   await expect(page.getByText("That code is not right")).toBeVisible();
   await page.getByLabel("6-digit code").fill(totp(key));
   await page.getByRole("button", { name: "Turn on two-factor login" }).click();
+  await expect(page.getByText("On", { exact: true })).toBeVisible();
+  await page.getByText("Two-factor login", { exact: true }).click();
   await expect(page.getByRole("button", { name: "Turn off two-factor login" })).toBeVisible();
 
   await script("add", email);
@@ -125,6 +128,7 @@ test("an admin needs two-factor login", async ({ page, request }) => {
 
   // Turning two-factor off ends admin rights, so a stolen password cannot bring them back.
   await page.goto("/account");
+  await page.getByText("Two-factor login", { exact: true }).click();
   await page.getByLabel("Your password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Turn off two-factor login" }).click();
   await expect(page.getByText("Not set up")).toBeVisible();

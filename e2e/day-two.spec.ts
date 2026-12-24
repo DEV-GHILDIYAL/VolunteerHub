@@ -29,9 +29,11 @@ test("a person changes their name and password, and other devices are logged out
   await logIn(page, email);
   await expect(page).toHaveURL("/account");
   await looksRight(page);
+  await page.getByText("Name and email", { exact: true }).click();
   await page.getByLabel("Your name").fill("Meera Iyer");
   await page.getByRole("button", { name: "Save the name" }).click();
   await expect(page.getByText("Your name is saved.")).toBeVisible();
+  await page.getByText("Password", { exact: true }).click();
   await page.getByLabel("Your password now").fill("not the password");
   await page.getByLabel("New password").fill("another long password");
   await page.getByRole("button", { name: "Change the password" }).click();

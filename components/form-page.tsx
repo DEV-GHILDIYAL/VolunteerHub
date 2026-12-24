@@ -30,8 +30,8 @@ export function FormPage({ title, intro, welcome, children }: Props) {
   }
   return (
     <>
-      <Band narrow className="pb-14">
-        <h1 className="max-w-4xl text-4xl leading-none tracking-tighter sm:text-6xl">{title}</h1>
+      <Band narrow flower className="pb-10">
+        <h1 className="max-w-4xl text-5xl leading-none tracking-tighter sm:text-7xl">{title}</h1>
         {intro && <p className="mt-4 max-w-prose text-lg">{intro}</p>}
       </Band>
       <div className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">

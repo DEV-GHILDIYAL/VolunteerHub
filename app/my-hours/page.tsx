@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bloom, BloomDefs } from "@/components/bloom";
+import { BloomDefs } from "@/components/bloom";
+import { HourFlower } from "@/components/hour-flower";
 import { dateBlock, formatMoment } from "@/lib/event";
 import { formatHours, listCloses, milestones } from "@/lib/hours";
 import { myMilestones, myMinutes } from "@/lib/hours-server";
+import { initials } from "@/lib/pictures";
 import { requireUser } from "@/lib/session";
 import { myEvents } from "@/lib/volunteer-server";
 
@@ -16,26 +18,24 @@ export default async function MyHoursPage() {
   const now = new Date();
   const waiting = events.filter((event) => event.status === "confirmed" && event.state === "on" && event.ends_at <= now && listCloses(event) > now);
   const next = milestones.find(({ hours }) => minutes < hours * 60);
-  // The flower grows with the hours, and is full at 50.
-  const size = 0.3 + 0.7 * Math.min(1, minutes / 3000);
   return (
     <>
       <BloomDefs />
-      <section className="-mt-56 overflow-hidden bg-steel pt-56 sm:-mt-20 sm:pt-20">
-        <div className="mx-auto grid max-w-4xl items-center gap-4 px-4 pt-8 pb-10 sm:grid-cols-[1fr_18rem] sm:px-6">
+      <section className="hero-sky -mt-56 overflow-hidden pt-56 sm:-mt-20 sm:pt-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pt-8 pb-10 sm:grid-cols-[1fr_20rem] sm:px-6 sm:pb-14 lg:grid-cols-[1fr_24rem]">
           <div>
             <h1 className="text-2xl tracking-tight">Your verified hours</h1>
-            <p className="mt-3 text-6xl leading-none font-bold tracking-tighter sm:text-7xl">{formatHours(minutes)}</p>
+            <p className="mt-3 text-6xl leading-none font-bold tracking-tighter sm:text-7xl lg:text-8xl">{formatHours(minutes)}</p>
             <p className="mt-5 max-w-md text-lg">
               {next ? `${formatHours(next.hours * 60 - minutes)} more for ${next.kind === "badge" ? `the ${next.name} badge` : `your ${next.hours}-hour certificate`}.` : "You have reached every milestone. Thank you."}
             </p>
           </div>
-          <Bloom transform={`rotate(${Math.round(size * 60)}) scale(${size.toFixed(2)})`} className="mx-auto block w-56 sm:w-full" />
+          <HourFlower minutes={minutes} mark={initials(user.name)} className="mx-auto block w-72 sm:w-full" />
         </div>
       </section>
-      <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <h2 className="text-3xl tracking-tight">Milestones</h2>
-        <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {milestones.map(({ hours, name, kind }) => {
             const reached = minutes >= hours * 60;
             const code = earned.find(({ milestone }) => milestone === hours)?.code;

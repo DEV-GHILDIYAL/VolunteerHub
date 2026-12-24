@@ -146,7 +146,7 @@ Agents ne ek alag copy pe site todi (breakers) aur alag-alag log banke use ki (s
 ### Abhi kya kami hai
 
 - Photos ab NGO upload kar sakte hain, par home page ke upar abhi bhi drawing hai, asli photo nahi.
-- Andar ke pages (login, account, NGO, admin) ka naya look 24 December ko bana: `components/page-head.tsx` aur `components/form-page.tsx`. Event banane ka form phone pe abhi bhi lamba hai.
+- Andar ke pages (login, account, NGO, admin) ka naya look 24 December ko bana: `components/page-head.tsx` aur `components/form-page.tsx`. Account page owner ke kehne pe usi din poora dobara bana: naam bada, 50 pankhudi ka phool (har verified hour ki ek, `components/hour-flower.tsx`), agla event, aur settings ek list mein (`app/account/settings.tsx`). Wahi look `/my-events` aur `/my-hours` pe bhi hai. Event banane ka form phone pe abhi bhi lamba hai.
 
 ### Abhi ke colours
 
